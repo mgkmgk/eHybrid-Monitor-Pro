@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honda e:HEV Lisans Anahtarı Üretici (Murat)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #0a1118 0%, #101c28 100%);
+            color: #e0e6ed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: #142232;
+            border: 1px solid #22374e;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            max-width: 480px;
+            width: 100%;
+            padding: 32px 28px;
+            text-align: center;
+        }
+        .logo-badge {
+            display: inline-block;
+            background: rgba(0, 229, 255, 0.1);
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-size: 24px;
+            color: #ffffff;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        p.subtitle {
+            color: #8fa2b8;
+            font-size: 14px;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+        .input-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #a4b7cc;
+            margin-bottom: 8px;
+        }
+        input[type="text"] {
+            width: 100%;
+            background: #0b1520;
+            border: 2px solid #2a4058;
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #00e5ff;
+            font-size: 18px;
+            font-family: monospace;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            outline: none;
+            transition: all 0.2s;
+        }
+        input[type="text"]:focus {
+            border-color: #00e5ff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+        }
+        button.btn-generate {
+            width: 100%;
+            background: linear-gradient(135deg, #00c853 0%, #00e676 100%);
+            color: #041b0d;
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            margin-bottom: 24px;
+        }
+        button.btn-generate:hover {
+            box-shadow: 0 6px 20px rgba(0, 230, 118, 0.4);
+            transform: translateY(-1px);
+        }
+        button.btn-generate:active {
+            transform: translateY(1px);
+        }
+        .result-box {
+            display: none;
+            background: #09131d;
+            border: 2px dashed #00e676;
+            border-radius: 16px;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        .result-label {
+            font-size: 12px;
+            color: #8fa2b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .license-key {
+            font-size: 32px;
+            font-weight: 800;
+            color: #00e676;
+            letter-spacing: 3px;
+            font-family: monospace;
+            margin-bottom: 16px;
+        }
+        .copy-btn {
+            background: #1c2e42;
+            color: #ffffff;
+            border: 1px solid #36506f;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .copy-btn:hover {
+            background: #27405c;
+        }
+        .whatsapp-template {
+            margin-top: 16px;
+            text-align: left;
+            background: #0f1c29;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 12px;
+            color: #b0c4de;
+            line-height: 1.5;
+            border: 1px solid #1f3348;
+        }
+        .toast {
+            visibility: hidden;
+            background-color: #00e676;
+            color: #032010;
+            font-weight: bold;
+            text-align: center;
+            border-radius: 8px;
+            padding: 8px 16px;
+            position: fixed;
+            z-index: 100;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        .toast.show {
+            visibility: visible;
+            animation: fadein 0.3s, fadeout 0.5s 2s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="logo-badge">HONDA e:HEV YÖNETİMİ</div>
+        <h1>Lisans Anahtarı Üretici</h1>
+        <p class="subtitle">Müşterinin WhatsApp'tan gönderdiği Cihaz Kodunu girin, anında şifresini üretin.</p>
+
+        <div class="input-group">
+            <label for="devId">MÜŞTERİ CİHAZ KODU:</label>
+            <input type="text" id="devId" placeholder="Örn: HRV-8492-B71A" autocomplete="off" autofocus>
+        </div>
+
+        <button class="btn-generate" onclick="generateKey()">🔑 LİSANS ANAHTARI ÜRET</button>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-label">MÜŞTERİYE VERİLECEK ŞİFRE:</div>
+            <div class="license-key" id="licenseKey">--- ---</div>
+            <button class="copy-btn" onclick="copyMessage()">📋 Müşteri Yanıt Mesajını Kopyala</button>
+
+            <div class="whatsapp-template" id="waTemplate">
+                <strong>WhatsApp Yanıtı:</strong><br>
+                <span id="waText"></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Mesaj panoya kopyalandı!</div>
+
+    <script>
+        const SECRET_SALT = "MURAT_HONDA_EHEV_KEY_2026";
+
+        async function generateKey() {
+            const input = document.getElementById('devId').value.trim();
+            if (!input) {
+                alert("Lütfen müşterinin Cihaz Kodunu giriniz!");
+                return;
+            }
+
+            const cleanId = input.replace(/-/g, '').toUpperCase();
+            const combined = `${cleanId}:${SECRET_SALT}`;
+            
+            const encoder = new TextEncoder();
+            const data = encoder.encode(combined);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = new Uint8Array(hashBuffer);
+
+            // İlk 6 baytı 48 bit tamsayıya çevir
+            let num = 0n;
+            for (let i = 0; i < 6; i++) {
+                num = (num << 8n) | BigInt(hashArray[i]);
+            }
+
+            const pin = (num % 900000n) + 100000n;
+            const pinStr = pin.toString();
+            const formattedKey = `${pinStr.slice(0, 3)}-${pinStr.slice(3, 6)}`;
+
+            document.getElementById('licenseKey').innerText = formattedKey;
+            
+            const waMsg = `Merhaba, Honda HR-V e:HEV uygulamanız için lisans anahtarınız: *${formattedKey}*\n\nTelefonunuzdaki uygulama ekranına bu 6 haneli kodu yazıp 'Etkinleştir'e bastığınızda tam sürüm ömür boyu sınırsız olarak açılacaktır. Keyifli ve güvenli sürüşler dilerim! 🚗💨`;
+            document.getElementById('waText').innerText = waMsg;
+            document.getElementById('resultBox').style.display = 'block';
+        }
+
+        // Enter tuşuna basınca üret
+        document.getElementById('devId').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                generateKey();
+            }
+        });
+
+        function copyMessage() {
+            const waText = document.getElementById('waText').innerText;
+            navigator.clipboard.writeText(waText).then(() => {
+                showToast("Müşteri mesajı panoya kopyalandı!");
+            });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.innerText = msg;
+            t.className = "toast show";
+            setTimeout(() => { t.className = t.className.replace("show", ""); }, 2500);
+        }
+    </script>
+</body>
+</html>

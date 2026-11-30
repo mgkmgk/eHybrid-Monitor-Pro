@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Arka plan yedek katmanı (doğrudan drawable olarak kullanıldığında da tam görünmesi için) -->
+    <path
+        android:fillColor="#091020"
+        android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Dış Altın Kokpit Kadran Çemberi -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,54m-33,0a33,33 0,1 1,66 0a33,33 0,1 1,-66 0"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F59E0B" />
+
+    <!-- İç Turkuaz / Buz Mavisi Hız Göstergesi (Takometre) Yayı -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M27,63 A28,28 0 1,1 81,63"
+        android:strokeWidth="3.5"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round" />
+
+    <!-- Kadran Çentikleri (Sol, Üst-Sol, Üst, Üst-Sağ, Sağ) -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M52,23 L56,23 L56,30 L52,30 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M24,52 L31,52 L31,56 L24,56 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M77,52 L84,52 L84,56 L77,56 Z" />
+
+    <!-- Kokpit Gösterge İbresi (Sağ Üste Yükselen Altın/Turuncu İbre) -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M51,55 L72,33 L56,58 Z" />
+
+    <!-- Merkezdeki Altın & Beyaz Medya / Kokpit Göbeği -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M54,54m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+    <path
+        android:fillColor="#091020"
+        android:pathData="M50,48 L61,54 L50,60 Z" />
+
+    <!-- Alt Kokpit Direksiyon / Gösterge Konsolu Barı -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M34,74 C40,70 68,70 74,74 L70,79 C64,76 44,76 38,79 Z" />
+</vector>
