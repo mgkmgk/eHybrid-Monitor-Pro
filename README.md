@@ -49,8 +49,8 @@ Proje içerisinde yer alan `tools/Hybrid_Lisans_Uretici.html` dosyasını bilgis
 
 1. Projeyi klonlayın:
    ```bash
-   git clone https://github.com/mgkmgk/HondaEhev-Pro.git
-   cd HondaEhev-Pro
+   git clone https://github.com/mgkmgk/eHybrid-Monitor-Pro.git
+   cd eHybrid-Monitor-Pro
    ```
 2. **Android Studio Ladybug (2024.2+)** ve JDK 21 ile açın.
 3. Terminalden derlemek için:
