@@ -1,4 +1,4 @@
-package com.murat.hondaehev.obd
+package com.murat.ehybrid.obd
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -45,20 +45,20 @@ class ObdService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startForegroundServiceNotification() {
-        val channelId = "honda_ehev_channel"
+        val channelId = "ehybrid_ehev_channel"
         val manager = getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Honda e:HEV Telemetri",
+                "e-Hybrid Monitör Telemetri",
                 NotificationManager.IMPORTANCE_LOW
             )
             manager.createNotificationChannel(channel)
         }
 
         val notification: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Honda e:HEV Aktif")
+            .setContentTitle("e-Hybrid Monitör Aktif")
             .setContentText("OBD-2 Canlı telemetri ve enerji akışı dinleniyor...")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setOngoing(true)

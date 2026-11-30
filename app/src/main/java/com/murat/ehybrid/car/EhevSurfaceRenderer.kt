@@ -1,10 +1,10 @@
-package com.murat.hondaehev.car
+package com.murat.ehybrid.car
 
 import android.view.Surface
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
-import com.murat.hondaehev.trip.TripManager
+import com.murat.ehybrid.trip.TripManager
 import kotlinx.coroutines.*
 
 class EhevSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {

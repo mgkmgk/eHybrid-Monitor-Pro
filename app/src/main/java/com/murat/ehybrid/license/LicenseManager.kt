@@ -1,4 +1,4 @@
-package com.murat.hondaehev.license
+package com.murat.ehybrid.license
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -12,13 +12,13 @@ import kotlin.math.abs
 
 object LicenseManager {
 
-    private const val PREFS_NAME = "honda_license_prefs"
+    private const val PREFS_NAME = "ehybrid_license_prefs"
     private const val KEY_IS_PRO = "is_pro_active"
     private const val KEY_TRIPS_USED = "demo_trips_used"
     private const val KEY_ACTIVATION_CODE = "activation_code"
 
-    private const val SECRET_SALT = "MURAT_HONDA_EHEV_KEY_2026"
-    private const val DEVICE_SALT = "HONDA_SALT_2026"
+    private const val SECRET_SALT = "MURAT_EHYBRID_KEY_2026"
+    private const val DEVICE_SALT = "EHYBRID_SALT_2026"
 
     const val MAX_DEMO_TRIPS = 3
     const val MAX_DEMO_TRIP_DURATION_SECONDS = 20 * 60L // 20 dakika
@@ -38,7 +38,7 @@ object LicenseManager {
         if (prefs != null) return
         val appContext = context.applicationContext
         prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        backupFile = File(appContext.filesDir, ".honda_lic.dat")
+        backupFile = File(appContext.filesDir, ".ehybrid_lic.dat")
 
         cachedDeviceId = generateDeviceId(appContext)
 
@@ -138,11 +138,11 @@ object LicenseManager {
     }
 
     private fun generateDeviceId(context: Context): String {
-        val rawId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "HONDA_DEFAULT_ID"
+        val rawId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "EHYBRID_DEFAULT_ID"
         val md = MessageDigest.getInstance("SHA-256")
         val digest = md.digest((rawId + DEVICE_SALT).toByteArray(Charsets.UTF_8))
         val hex = digest.joinToString("") { "%02X".format(it) }
-        return "HRV-${hex.substring(0, 4)}-${hex.substring(4, 8)}"
+        return "HYB-${hex.substring(0, 4)}-${hex.substring(4, 8)}"
     }
 
     private fun saveBackup() {

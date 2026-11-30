@@ -1,4 +1,4 @@
-package com.murat.hondaehev.model
+package com.murat.ehybrid.model
 
 import java.text.SimpleDateFormat
 import java.util.*

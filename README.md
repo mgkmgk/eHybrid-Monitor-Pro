@@ -1,25 +1,26 @@
-# Honda e:HEV Enerji Monitörü & Telemetri - Pro Sürüm (Android Auto)
+# e-Hybrid Enerji Monitörü & Telemetri - Pro Sürüm (Android Auto)
 
-**Honda e:HEV hibrit araçlar** (2021–2025 HR-V, Civic, Jazz, ZR-V, CR-V) için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, sürüş modları dağılımı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
+Çift motorlu (e-CVT / seri-paralel) akıllı hibrit SUV ve binek araçlar için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, sürüş modları dağılımı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
 
 ---
 
 ## 🌟 Pro Sürüm Özellikleri
 
 - **Cihaz Donanımına Kilitli Güvenli Lisanslama:**
-  - Telefona özel benzersiz donanım kimliği (`HRV-XXXX-XXXX`).
+  - Telefona özel benzersiz donanım kimliği (`HYB-XXXX-XXXX`).
   - **Dene ve Satın Al (Demo Modu):** İlk 3 test sürüşü veya sürüş başı 20 dakika boyunca tamamen serbest ve kısıtlamasız deneme imkanı. Süre dolduğunda şık bir kilit ekranı devreye girer.
   - Tek tıkla WhatsApp üzerinden lisans isteme butonu.
   - Kriptografik anahtar doğrulama (şifre başka telefona kopyalanamaz, korsan dağıtılamaz).
-- **Sinematik 3D Gövde ve Canlı Enerji Akışı:**
-  - Batarya gücü, seri hibrit şarj jeneratörü, direkt motor otoyol debriyajı (lock-up) ve rejeneratif frenleme akışlarını canlı foton animasyonlarıyla çizer.
+- **Sinematik 3D SUV Gövde ve Canlı Enerji Akışı:**
+  - Hibrit batarya gücü, seri hibrit şarj jeneratörü, direkt motor otoyol debriyajı (lock-up) ve rejeneratif frenleme akışlarını canlı foton animasyonlarıyla çizer.
+  - Görsel üzerinde hiçbir marka veya ticari logo bulunmaz; modern bir hibrit SUV silüetine sahiptir.
 - **Sürüş Sonu Detaylı Özet Kartı (Pop-up):**
   - "Sürüşü Bitir" butonu ile yapılan toplam km, süre, ortalama/maksimum hız, %EV, %Hibrit, %Motor dağılımı, elektrikli verimlilik skoru ve 12V akü durumu ekrana gelir.
   - "Yeni Sürüş Başlat" butonu ile tek tıkla rota sıfırlama.
 - **Kontak Kapanması / Otomatik Kayıt Güvencesi:**
   - Butona basmayı unutsanız bile araç kontağı kapandığında veya OBD bağlantısı koptuğunda sürüş verileri asla kaybolmaz, son 10 sürüş günlüğüne otomatik işlenir.
-- **Honda CONNECT Ekranına Özel Optimize Alt Bar:**
-  - Bilgi kutusu ve 3 renkli sürüş dağılım çizgisi, aracın ön tekerlek görselini kapatmayacak ve Android Auto alt çubuğunun tam üstüne oturacak şekilde hizalanmıştır.
+- **Android Auto Uyumlu Optimize Alt Bar:**
+  - Bilgi kutusu ve 3 renkli sürüş dağılım çizgisi, aracın ön tekerlek görselini kapatmayacak ve Android Auto alt sistem çubuğunun tam üstüne oturacak şekilde konumlandırılmıştır.
 - **12V Akü & Park Tüketim Takibi:**
   - Akünün şarj durumu ve gece park halindeki voltaj düşüşünü takip ederek akü bitme sürprizlerini önler.
 - **Son 10 Sürüş Günlüğü:**
@@ -31,7 +32,7 @@
 
 ## 🔑 Lisans Üretici Aracı (Dağıtıcı İçin)
 
-Proje içerisinde yer alan `tools/Honda_Lisans_Uretici.html` dosyasını bilgisayarınızda veya telefonunuzda açarak; müşterinin gönderdiği Cihaz Kodunu girip saniyeler içinde 6 haneli aktivasyon şifresini üretebilirsiniz.
+Proje içerisinde yer alan `tools/Hybrid_Lisans_Uretici.html` dosyasını bilgisayarınızda veya telefonunuzda açarak; müşterinin gönderdiği Cihaz Kodunu girip saniyeler içinde 6 haneli aktivasyon şifresini üretebilirsiniz.
 
 ---
 
@@ -61,6 +62,6 @@ Proje içerisinde yer alan `tools/Honda_Lisans_Uretici.html` dosyasını bilgisa
 
 ---
 
-## ⚠️ Yasal Uyarı
+## 📄 Kullanıcı Kurulum Kılavuzu
 
-Bu yazılım bağımsız bir geliştirme projesidir. Honda Motor Co., Ltd. veya bağlı kuruluşları ile resmi bir ortaklığı, sponsorluğu veya bağı bulunmamaktadır. Tüm marka ve model isimleri yalnızca donanım ve araç uyumluluğunu belirtmek amacıyla adil kullanım kapsamında kullanılmıştır.
+Müşterilerinize iletebileceğiniz detaylı kurulum rehberi PDF olarak `docs/eHybrid_Kurulum_Rehberi.pdf` dosyasında yer almaktadır.

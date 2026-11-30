@@ -1,4 +1,4 @@
-package com.murat.hondaehev
+package com.murat.ehybrid
 
 import android.Manifest
 import android.content.ClipData
@@ -37,15 +37,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.murat.hondaehev.car.EnergyMonitorDrawer
-import com.murat.hondaehev.license.LicenseManager
-import com.murat.hondaehev.model.EhevTelemetry
-import com.murat.hondaehev.model.ObdConnectionStatus
-import com.murat.hondaehev.model.RecordedTrip
-import com.murat.hondaehev.model.TripStats
-import com.murat.hondaehev.obd.ObdService
-import com.murat.hondaehev.trip.TripManager
-import com.murat.hondaehev.trip.TripStorage
+import com.murat.ehybrid.car.EnergyMonitorDrawer
+import com.murat.ehybrid.license.LicenseManager
+import com.murat.ehybrid.model.EhevTelemetry
+import com.murat.ehybrid.model.ObdConnectionStatus
+import com.murat.ehybrid.model.RecordedTrip
+import com.murat.ehybrid.model.TripStats
+import com.murat.ehybrid.obd.ObdService
+import com.murat.ehybrid.trip.TripManager
+import com.murat.ehybrid.trip.TripStorage
 
 class MainActivity : ComponentActivity() {
 
@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = Color(0xFF0F141C)
                 ) {
-                    HondaDashboardScreen(
+                    HybridDashboardScreen(
                         onConnectObd = {
                             val intent = Intent(this, ObdService::class.java).apply {
                                 action = "CONNECT_OBD"
@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun HondaDashboardScreen(
+fun HybridDashboardScreen(
     onConnectObd: () -> Unit,
     onToggleSimulation: () -> Unit,
     onResetTrip: () -> Unit
@@ -141,13 +141,13 @@ fun HondaDashboardScreen(
     ) {
         // Üst Başlık
         Text(
-            text = "HONDA e:HEV",
+            text = "e-HYBRID",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
         Text(
-            text = "HR-V 2025 Hibrit Energy Monitor",
+            text = "Akıllı Hibrit SUV Enerji Monitörü",
             fontSize = 13.sp,
             color = Color(0xFF00E5FF)
         )
@@ -515,7 +515,7 @@ fun LicenseStatusCard(
                 // WhatsApp Butonu
                 Button(
                     onClick = {
-                        val msg = "Merhaba, Honda HR-V e:HEV uygulaması için lisans almak istiyorum. Cihaz Kodum: $deviceId"
+                        val msg = "Merhaba, e-Hybrid Monitör uygulaması için lisans almak istiyorum. Cihaz Kodum: $deviceId"
                         val intent = Intent(Intent.ACTION_VIEW).apply {
                             data = Uri.parse("https://api.whatsapp.com/send?text=" + Uri.encode(msg))
                         }
@@ -556,7 +556,7 @@ fun LicenseStatusCard(
                             } else {
                                 val success = onActivate(keyInput)
                                 if (success) {
-                                    Toast.makeText(context, "Tebrikler! Honda e:HEV PRO Başarıyla Etkinleştirildi! 🚗🎉", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "Tebrikler! e-Hybrid Monitör PRO Başarıyla Etkinleştirildi! 🚗🎉", Toast.LENGTH_LONG).show()
                                 } else {
                                     Toast.makeText(context, "Hatalı lisans anahtarı! Lütfen kontrol ediniz.", Toast.LENGTH_LONG).show()
                                 }

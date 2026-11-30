@@ -1,9 +1,9 @@
-package com.murat.hondaehev.trip
+package com.murat.ehybrid.trip
 
-import com.murat.hondaehev.model.EhevMode
-import com.murat.hondaehev.model.EhevTelemetry
-import com.murat.hondaehev.model.ObdConnectionStatus
-import com.murat.hondaehev.model.TripStats
+import com.murat.ehybrid.model.EhevMode
+import com.murat.ehybrid.model.EhevTelemetry
+import com.murat.ehybrid.model.ObdConnectionStatus
+import com.murat.ehybrid.model.TripStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +26,7 @@ object TripManager {
     fun resetTrip() {
         if (_tripStats.value.totalDistanceKm >= 0.1 || _tripStats.value.totalTimeSeconds >= 60) {
             TripStorage.recordTrip(_tripStats.value)
-            com.murat.hondaehev.license.LicenseManager.consumeDemoTrip()
+            com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
         }
         lastUpdateTime = System.currentTimeMillis()
         _tripStats.value = TripStats(startTime = lastUpdateTime)
@@ -40,7 +40,7 @@ object TripManager {
         val current = _tripStats.value
         if (current.totalDistanceKm >= 0.1 || current.totalTimeSeconds >= 60) {
             TripStorage.recordTrip(current)
-            com.murat.hondaehev.license.LicenseManager.consumeDemoTrip()
+            com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
         }
         return current
     }
@@ -52,7 +52,7 @@ object TripManager {
         val current = _tripStats.value
         if (current.totalDistanceKm >= 0.2 || (current.totalTimeSeconds >= 120 && current.totalDistanceKm >= 0.05)) {
             TripStorage.recordTrip(current)
-            com.murat.hondaehev.license.LicenseManager.consumeDemoTrip()
+            com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
             lastUpdateTime = System.currentTimeMillis()
             _tripStats.value = TripStats(startTime = lastUpdateTime)
         }
@@ -68,7 +68,7 @@ object TripManager {
     }
 
     /**
-     * Honda e:HEV mantığı ile anlık telemetriyi güncelle ve sürüş mesafesini hesapla
+     * e-Hybrid Monitör mantığı ile anlık telemetriyi güncelle ve sürüş mesafesini hesapla
      */
     fun updateTelemetry(
         speedKmH: Int,
@@ -91,7 +91,7 @@ object TripManager {
         // 12V Akü takibi & park analizi
         TripStorage.process12vVoltage(battery12vVoltage)
 
-        // Honda e:HEV Mod Tespiti
+        // e-Hybrid Monitör Mod Tespiti
         val mode = when {
             speedKmH == 0 -> EhevMode.STOPPED
 

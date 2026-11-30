@@ -1,4 +1,4 @@
-package com.murat.hondaehev.car
+package com.murat.ehybrid.car
 
 import android.content.Intent
 import androidx.car.app.CarAppService
@@ -6,19 +6,19 @@ import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.validation.HostValidator
 
-class HondaEhevCarAppService : CarAppService() {
+class HybridCarAppService : CarAppService() {
 
     override fun createHostValidator(): HostValidator {
         return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
     }
 
     override fun onCreateSession(): Session {
-        return HondaEhevSession()
+        return HybridSession()
     }
 }
 
-class HondaEhevSession : Session() {
+class HybridSession : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
-        return HondaEhevScreen(carContext)
+        return HybridScreen(carContext)
     }
 }

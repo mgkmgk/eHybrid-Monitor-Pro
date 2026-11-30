@@ -1,12 +1,12 @@
-package com.murat.hondaehev.car
+package com.murat.ehybrid.car
 
 import android.content.Context
 import android.graphics.*
-import com.murat.hondaehev.R
-import com.murat.hondaehev.model.EhevMode
-import com.murat.hondaehev.model.EhevTelemetry
-import com.murat.hondaehev.model.ObdConnectionStatus
-import com.murat.hondaehev.model.TripStats
+import com.murat.ehybrid.R
+import com.murat.ehybrid.model.EhevMode
+import com.murat.ehybrid.model.EhevTelemetry
+import com.murat.ehybrid.model.ObdConnectionStatus
+import com.murat.ehybrid.model.TripStats
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.sqrt
@@ -45,12 +45,12 @@ object EnergyMonitorDrawer {
 
     fun draw(context: Context, canvas: Canvas, w: Float, h: Float, tel: EhevTelemetry, trip: TripStats, wavePhase: Float) {
         // Demo Kısıtlama Kontrolü (3 sürüş veya 20 dk sınır)
-        if (com.murat.hondaehev.license.LicenseManager.isDemoExpired(trip.totalTimeSeconds)) {
+        if (com.murat.ehybrid.license.LicenseManager.isDemoExpired(trip.totalTimeSeconds)) {
             drawDemoExpiredOverlay(canvas, w, h)
             return
         }
 
-        // 1. 3D Honda HR-V Arka Planını Çiz
+        // 1. 3D e-Hybrid SUV Arka Planını Çiz
         draw3DCarBackground(context, canvas, w, h)
 
         // 2. Canlı Enerji Akış Işıklarını ve Fotonlarını Çiz
@@ -70,7 +70,7 @@ object EnergyMonitorDrawer {
         if (cachedBgBitmap == null) {
             try {
                 val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
-                cachedBgBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.bg_honda_ehev_3d, opts)
+                cachedBgBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.bg_hybrid_suv_3d, opts)
             } catch (_: Exception) {}
         }
 
@@ -101,7 +101,7 @@ object EnergyMonitorDrawer {
     }
 
     /**
-     * 3D Honda HR-V modelinin gerçek bileşen koordinatları:
+     * 3D e-Hybrid SUV modelinin gerçek bileşen koordinatları:
      * - Engine (Benzin Motoru): (27%, 48%)
      * - Electric Motor (e-CVT Çekiş Motoru): (31%, 64%)
      * - Front Wheel (Ön Tekerlek): (42%, 75%)
@@ -225,12 +225,12 @@ object EnergyMonitorDrawer {
         // 1. Motor Etiketi
         val rpmText = if (tel.engineRpm > 300) "${tel.engineRpm} RPM" else "KAPALI"
         val engBorder = if (tel.engineRpm > 300) Color.parseColor("#FF7A00") else Color.parseColor("#385068")
-        drawFloatingPill(canvas, engX, engY, "1.5L i-VTEC", rpmText, engBorder)
+        drawFloatingPill(canvas, engX, engY, "1.5L BENZİN MOTORU", rpmText, engBorder)
 
         // 2. Elektrik Motoru Etiketi
         val motState = if (tel.speedKmH > 0) "${tel.speedKmH} km/s" else "0 km/s (HAZIR)"
         val motBorder = if (tel.speedKmH > 0) Color.parseColor("#00E676") else Color.parseColor("#385068")
-        drawFloatingPill(canvas, motX, motY, "e-CVT MOTOR", motState, motBorder)
+        drawFloatingPill(canvas, motX, motY, "ELEKTRİK MOTORU", motState, motBorder)
 
         // 3. Batarya Etiketi
         drawFloatingPill(canvas, batX, batY, "HİBRİT BATARYA", "%${tel.batterySocPercent} ŞARJ", Color.parseColor("#00E5FF"))
@@ -263,10 +263,10 @@ object EnergyMonitorDrawer {
     private fun drawHeader(canvas: Canvas, w: Float, h: Float, tel: EhevTelemetry, trip: TripStats) {
         val headerH = h * 0.14f
 
-        // 1. Sol Üst: HONDA e:HEV Başlığı
+        // 1. Sol Üst: e-HYBRID Başlığı
         textPaint.textSize = h * 0.048f
         textPaint.color = Color.WHITE
-        canvas.drawText("HONDA e:HEV", w * 0.04f, headerH * 0.50f, textPaint)
+        canvas.drawText("e-HYBRID", w * 0.04f, headerH * 0.50f, textPaint)
 
         // 2. Sol Üst Başlık Altı: Canlı OBD Bağlantı Durumu Rozeti
         drawObdStatusBadge(canvas, w, h, tel)
@@ -288,13 +288,13 @@ object EnergyMonitorDrawer {
         canvas.drawText("12V: $vText", w * 0.56f, headerH * 0.44f, subTextPaint)
 
         // Lisans / Demo Alt Etiketi
-        val isPro = com.murat.hondaehev.license.LicenseManager.isPro.value
+        val isPro = com.murat.ehybrid.license.LicenseManager.isPro.value
         if (isPro) {
             subTextPaint.color = Color.parseColor("#00E676")
             canvas.drawText("PRO LİSANSLI", w * 0.51f, headerH * 0.82f, subTextPaint)
         } else {
-            val remTrips = com.murat.hondaehev.license.LicenseManager.remainingDemoTrips
-            val remSeconds = (com.murat.hondaehev.license.LicenseManager.MAX_DEMO_TRIP_DURATION_SECONDS - trip.totalTimeSeconds).coerceAtLeast(0)
+            val remTrips = com.murat.ehybrid.license.LicenseManager.remainingDemoTrips
+            val remSeconds = (com.murat.ehybrid.license.LicenseManager.MAX_DEMO_TRIP_DURATION_SECONDS - trip.totalTimeSeconds).coerceAtLeast(0)
             val remMins = remSeconds / 60
             subTextPaint.color = Color.parseColor("#FFD180")
             canvas.drawText("DEMO: $remTrips Sürüş ($remMins dk)", w * 0.51f, headerH * 0.82f, subTextPaint)
@@ -497,10 +497,10 @@ object EnergyMonitorDrawer {
         subTextPaint.textSize = h * 0.030f
         subTextPaint.color = Color.parseColor("#9CB6CC")
         canvas.drawText("Tam sürüme geçmek ve lisans anahtarı almak için:", w / 2, cardT + cardH * 0.46f, subTextPaint)
-        canvas.drawText("Lütfen telefonunuzdan 'Honda e:HEV' uygulamasını açınız.", w / 2, cardT + cardH * 0.54f, subTextPaint)
+        canvas.drawText("Lütfen telefonunuzdan 'e-Hybrid Monitör' uygulamasını açınız.", w / 2, cardT + cardH * 0.54f, subTextPaint)
 
         // Cihaz Kodu Rozeti
-        val devId = com.murat.hondaehev.license.LicenseManager.getDeviceId()
+        val devId = com.murat.ehybrid.license.LicenseManager.getDeviceId()
         val pillW = w * 0.48f
         val pillH = cardH * 0.18f
         val pillL = (w - pillW) / 2

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HondaEhev"
+rootProject.name = "eHybridMonitor"
 include(":app")

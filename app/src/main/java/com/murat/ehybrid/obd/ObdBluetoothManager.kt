@@ -1,4 +1,4 @@
-package com.murat.hondaehev.obd
+package com.murat.ehybrid.obd
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -6,8 +6,8 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.util.Log
-import com.murat.hondaehev.model.ObdConnectionStatus
-import com.murat.hondaehev.trip.TripManager
+import com.murat.ehybrid.model.ObdConnectionStatus
+import com.murat.ehybrid.trip.TripManager
 import kotlinx.coroutines.*
 import java.io.InputStream
 import java.io.OutputStream
@@ -172,10 +172,10 @@ class ObdBluetoothManager(private val context: Context) {
                         if (parsedSoc != null && parsedSoc > 0) {
                             batterySoc = parsedSoc
                         } else {
-                            val hondaSocResp = sendRaw("222002\r", 150)
-                            val hondaSoc = ObdProtocol.parseHondaBmsSoc(hondaSocResp)
-                            if (hondaSoc != null && hondaSoc > 0) {
-                                batterySoc = hondaSoc
+                            val ehybridSocResp = sendRaw("222002\r", 150)
+                            val ehybridSoc = ObdProtocol.parseHybridBmsSoc(ehybridSocResp)
+                            if (ehybridSoc != null && ehybridSoc > 0) {
+                                batterySoc = ehybridSoc
                             }
                         }
                     }

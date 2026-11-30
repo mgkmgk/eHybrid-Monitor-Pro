@@ -1,9 +1,9 @@
-package com.murat.hondaehev.trip
+package com.murat.ehybrid.trip
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.murat.hondaehev.model.RecordedTrip
-import com.murat.hondaehev.model.TripStats
+import com.murat.ehybrid.model.RecordedTrip
+import com.murat.ehybrid.model.TripStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +12,7 @@ import org.json.JSONObject
 
 object TripStorage {
 
-    private const val PREFS_NAME = "honda_ehev_trips"
+    private const val PREFS_NAME = "ehybrid_ehev_trips"
     private const val KEY_TRIPS = "trips_history_json"
     private const val KEY_LAST_PARK_VOLTAGE = "last_park_voltage"
     private const val KEY_LAST_PARK_TIME = "last_park_time"

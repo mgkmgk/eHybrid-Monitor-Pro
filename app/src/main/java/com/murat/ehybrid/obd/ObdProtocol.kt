@@ -1,4 +1,4 @@
-package com.murat.hondaehev.obd
+package com.murat.ehybrid.obd
 
 object ObdProtocol {
 
@@ -55,9 +55,9 @@ object ObdProtocol {
     }
 
     /**
-     * Honda Mode 22 BMS (Battery Management System) Parsing
+     * e-Hybrid Mode 22 BMS (Battery Management System) Parsing
      */
-    fun parseHondaBmsSoc(response: String): Int? {
+    fun parseHybridBmsSoc(response: String): Int? {
         val clean = cleanResponse(response)
         val match = Regex("622002([0-9A-Fa-f]{2})").find(clean) ?: return null
         val hex = match.groupValues[1]

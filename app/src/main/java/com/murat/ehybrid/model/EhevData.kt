@@ -1,4 +1,4 @@
-package com.murat.hondaehev.model
+package com.murat.ehybrid.model
 
 import kotlin.math.roundToInt
 

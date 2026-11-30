@@ -58,7 +58,7 @@
 
         <!-- Android Auto Araç Ekranı Servisi -->
         <service
-            android:name=".car.HondaEhevCarAppService"
+            android:name=".car.HybridCarAppService"
             android:exported="true"
             android:foregroundServiceType="connectedDevice">
             <intent-filter>

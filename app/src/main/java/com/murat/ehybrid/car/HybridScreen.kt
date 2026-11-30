@@ -1,4 +1,4 @@
-package com.murat.hondaehev.car
+package com.murat.ehybrid.car
 
 import android.content.Intent
 import android.os.Build
@@ -7,18 +7,18 @@ import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.*
 import androidx.car.app.navigation.model.NavigationTemplate
-import com.murat.hondaehev.model.ObdConnectionStatus
-import com.murat.hondaehev.model.RecordedTrip
-import com.murat.hondaehev.obd.ObdService
-import com.murat.hondaehev.trip.TripManager
-import com.murat.hondaehev.trip.TripStorage
+import com.murat.ehybrid.model.ObdConnectionStatus
+import com.murat.ehybrid.model.RecordedTrip
+import com.murat.ehybrid.obd.ObdService
+import com.murat.ehybrid.trip.TripManager
+import com.murat.ehybrid.trip.TripStorage
 
-class HondaEhevScreen(carContext: CarContext) : Screen(carContext) {
+class HybridScreen(carContext: CarContext) : Screen(carContext) {
 
     private val renderer = EhevSurfaceRenderer(carContext)
 
     init {
-        com.murat.hondaehev.license.LicenseManager.init(carContext)
+        com.murat.ehybrid.license.LicenseManager.init(carContext)
         TripStorage.init(carContext)
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
 
@@ -43,8 +43,8 @@ class HondaEhevScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     override fun onGetTemplate(): Template {
-        val isExpired = com.murat.hondaehev.license.LicenseManager.isDemoExpired()
-        val isPro = com.murat.hondaehev.license.LicenseManager.isPro.value
+        val isExpired = com.murat.ehybrid.license.LicenseManager.isDemoExpired()
+        val isPro = com.murat.ehybrid.license.LicenseManager.isPro.value
         val actionStripBuilder = ActionStrip.Builder()
 
         if (isExpired) {
@@ -80,7 +80,7 @@ class HondaEhevScreen(carContext: CarContext) : Screen(carContext) {
                     Action.Builder()
                         .setTitle("Anlık Durum")
                         .setOnClickListener {
-                            screenManager.push(HondaEhevSummaryScreen(carContext))
+                            screenManager.push(HybridSummaryScreen(carContext))
                         }
                         .build()
                 )
@@ -88,13 +88,13 @@ class HondaEhevScreen(carContext: CarContext) : Screen(carContext) {
                     Action.Builder()
                         .setTitle("Günlük (10)")
                         .setOnClickListener {
-                            screenManager.push(HondaEhevHistoryScreen(carContext))
+                            screenManager.push(HybridHistoryScreen(carContext))
                         }
                         .build()
                 )
 
             if (!isPro) {
-                val rem = com.murat.hondaehev.license.LicenseManager.remainingDemoTrips
+                val rem = com.murat.ehybrid.license.LicenseManager.remainingDemoTrips
                 actionStripBuilder.addAction(
                     Action.Builder()
                         .setTitle("Demo ($rem)")
@@ -117,7 +117,7 @@ class HondaEhevScreen(carContext: CarContext) : Screen(carContext) {
  */
 class TripFinishedSummaryScreen(
     carContext: CarContext,
-    private val trip: com.murat.hondaehev.model.TripStats
+    private val trip: com.murat.ehybrid.model.TripStats
 ) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
@@ -204,7 +204,7 @@ class TripFinishedSummaryScreen(
 /**
  * Mevcut Sürüş Özeti Ekranı
  */
-class HondaEhevSummaryScreen(carContext: CarContext) : Screen(carContext) {
+class HybridSummaryScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
         val trip = TripManager.tripStats.value
@@ -277,7 +277,7 @@ class HondaEhevSummaryScreen(carContext: CarContext) : Screen(carContext) {
 /**
  * Son 10 Sürüş Günlüğü Ekranı (Android Auto)
  */
-class HondaEhevHistoryScreen(carContext: CarContext) : Screen(carContext) {
+class HybridHistoryScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
         val trips = TripStorage.historyFlow.value
@@ -361,10 +361,10 @@ class TripDetailScreen(carContext: CarContext, private val trip: RecordedTrip) :
 class LicenseDetailScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
-        val devId = com.murat.hondaehev.license.LicenseManager.getDeviceId()
-        val isPro = com.murat.hondaehev.license.LicenseManager.isPro.value
-        val remaining = com.murat.hondaehev.license.LicenseManager.remainingDemoTrips
-        val isExpired = com.murat.hondaehev.license.LicenseManager.isDemoExpired()
+        val devId = com.murat.ehybrid.license.LicenseManager.getDeviceId()
+        val isPro = com.murat.ehybrid.license.LicenseManager.isPro.value
+        val remaining = com.murat.ehybrid.license.LicenseManager.remainingDemoTrips
+        val isExpired = com.murat.ehybrid.license.LicenseManager.isDemoExpired()
 
         val paneBuilder = Pane.Builder()
 

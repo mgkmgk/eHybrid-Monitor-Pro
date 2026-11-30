@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Honda e:HEV Lisans Anahtarı Üretici (Murat)</title>
+    <title>e-Hybrid Lisans Anahtarı Üretici (Murat)</title>
     <style>
         * {
             box-sizing: border-box;
@@ -183,13 +183,13 @@
 <body>
 
     <div class="card">
-        <div class="logo-badge">HONDA e:HEV YÖNETİMİ</div>
+        <div class="logo-badge">e-HYBRID YÖNETİMİ</div>
         <h1>Lisans Anahtarı Üretici</h1>
         <p class="subtitle">Müşterinin WhatsApp'tan gönderdiği Cihaz Kodunu girin, anında şifresini üretin.</p>
 
         <div class="input-group">
             <label for="devId">MÜŞTERİ CİHAZ KODU:</label>
-            <input type="text" id="devId" placeholder="Örn: HRV-8492-B71A" autocomplete="off" autofocus>
+            <input type="text" id="devId" placeholder="Örn: HYB-8492-B71A" autocomplete="off" autofocus>
         </div>
 
         <button class="btn-generate" onclick="generateKey()">🔑 LİSANS ANAHTARI ÜRET</button>
@@ -209,7 +209,7 @@
     <div id="toast" class="toast">Mesaj panoya kopyalandı!</div>
 
     <script>
-        const SECRET_SALT = "MURAT_HONDA_EHEV_KEY_2026";
+        const SECRET_SALT = "MURAT_EHYBRID_KEY_2026";
 
         async function generateKey() {
             const input = document.getElementById('devId').value.trim();
@@ -238,7 +238,7 @@
 
             document.getElementById('licenseKey').innerText = formattedKey;
             
-            const waMsg = `Merhaba, Honda HR-V e:HEV uygulamanız için lisans anahtarınız: *${formattedKey}*\n\nTelefonunuzdaki uygulama ekranına bu 6 haneli kodu yazıp 'Etkinleştir'e bastığınızda tam sürüm ömür boyu sınırsız olarak açılacaktır. Keyifli ve güvenli sürüşler dilerim! 🚗💨`;
+            const waMsg = `Merhaba, e-Hybrid Monitör uygulamanız için lisans anahtarınız: *${formattedKey}*\n\nTelefonunuzdaki uygulama ekranına bu 6 haneli kodu yazıp 'Etkinleştir'e bastığınızda tam sürüm ömür boyu sınırsız olarak açılacaktır. Keyifli ve güvenli sürüşler dilerim! 🚗💨`;
             document.getElementById('waText').innerText = waMsg;
             document.getElementById('resultBox').style.display = 'block';
         }

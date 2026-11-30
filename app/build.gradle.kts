@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.murat.hondaehev"
+    namespace = "com.murat.ehybrid"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.murat.hondaehev"
+        applicationId = "com.murat.ehybrid"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
