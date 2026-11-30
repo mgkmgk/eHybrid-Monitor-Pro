@@ -137,6 +137,7 @@ class ObdBluetoothManager(private val context: Context) {
             var coolantTemp = 85
             var batterySoc: Int? = null
             var battery12v: Float = 12.6f
+            var fuelLevel: Int? = null
 
             while (isActive) {
                 try {
@@ -186,6 +187,15 @@ class ObdBluetoothManager(private val context: Context) {
                         coolantTemp = ObdProtocol.parseCoolantTemp(tempResp) ?: coolantTemp
                     }
 
+                    // 6. Her 20 döngüde bir Kalan Yakıt Deposu Seviyesi oku (012F)
+                    if (cycle % 20 == 0) {
+                        val fuelResp = sendRaw("012F\r", 120)
+                        val parsedFuel = ObdProtocol.parseFuelLevel(fuelResp)
+                        if (parsedFuel != null && parsedFuel in 0..100) {
+                            fuelLevel = parsedFuel
+                        }
+                    }
+
                     // Telemetriyi güncelle
                     TripManager.updateTelemetry(
                         speedKmH = speed,
@@ -194,6 +204,7 @@ class ObdBluetoothManager(private val context: Context) {
                         isConnected = true,
                         batterySocPercent = batterySoc,
                         battery12vVoltage = battery12v,
+                        fuelLevelPercent = fuelLevel,
                         obdStatus = ObdConnectionStatus.CONNECTED,
                         obdMessage = "OBD Bağlantısı Yapıldı ($connectedDeviceName)"
                     )
@@ -286,6 +297,7 @@ class ObdBluetoothManager(private val context: Context) {
                     isConnected = true,
                     batterySocPercent = simSoc,
                     battery12vVoltage = 14.1f,
+                    fuelLevelPercent = 65,
                     obdStatus = ObdConnectionStatus.SIMULATION,
                     obdMessage = "Simülasyon / Test Modu Aktif"
                 )

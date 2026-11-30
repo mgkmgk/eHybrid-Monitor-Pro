@@ -77,6 +77,7 @@ object TripManager {
         isConnected: Boolean,
         batterySocPercent: Int? = null,
         battery12vVoltage: Float = 12.6f,
+        fuelLevelPercent: Int? = null,
         obdStatus: ObdConnectionStatus? = null,
         obdMessage: String? = null
     ) {
@@ -141,6 +142,7 @@ object TripManager {
             isRegenerating = (mode == EhevMode.REGENERATION),
             batterySocPercent = finalSoc,
             battery12vVoltage = battery12vVoltage,
+            fuelLevelPercent = fuelLevelPercent ?: _telemetry.value.fuelLevelPercent ?: 65,
             parkDrainSummary = TripStorage.parkDrainSummaryFlow.value,
             isConnected = isConnected,
             obdStatus = effectiveStatus,

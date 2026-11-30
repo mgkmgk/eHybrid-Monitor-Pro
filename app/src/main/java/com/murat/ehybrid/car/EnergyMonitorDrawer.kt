@@ -63,7 +63,7 @@ object EnergyMonitorDrawer {
         drawHeader(canvas, w, h, tel, trip)
 
         // 5. Güvenli Alanda Canlı Sürüş & Mod Tüketim Yüzdeleri Barı
-        drawBottomBar(canvas, w, h, trip)
+        drawBottomBar(canvas, w, h, tel, trip)
     }
 
     private fun draw3DCarBackground(context: Context, canvas: Canvas, w: Float, h: Float) {
@@ -283,9 +283,11 @@ object EnergyMonitorDrawer {
             tel.battery12vVoltage >= 12.3f -> Color.parseColor("#00E676") // Sağlıklı
             else -> Color.parseColor("#FF9100") // Düşük
         }
+        val fuelPct = tel.fuelLevelPercent ?: 65
+        val fuelL = tel.fuelLevelLiters
         subTextPaint.textSize = h * 0.026f
         subTextPaint.color = vColor
-        canvas.drawText("12V: $vText", w * 0.56f, headerH * 0.44f, subTextPaint)
+        canvas.drawText("12V: $vText  •  ⛽ %$fuelPct (~${String.format("%.0f", fuelL)}L)", w * 0.50f, headerH * 0.44f, subTextPaint)
 
         // Lisans / Demo Alt Etiketi
         val isPro = com.murat.ehybrid.license.LicenseManager.isPro.value
@@ -379,7 +381,7 @@ object EnergyMonitorDrawer {
     /**
      * Güvenli Bölgede (Android Auto alt taskbar'ının üzerinde) Canlı Yüzde Dağılım Çubuğu
      */
-    private fun drawBottomBar(canvas: Canvas, w: Float, h: Float, trip: TripStats) {
+    private fun drawBottomBar(canvas: Canvas, w: Float, h: Float, tel: EhevTelemetry, trip: TripStats) {
         // Android Auto sistem çubuğu h*0.84'te başlar. Ön tekerlekten kurtulup tam taskbar üstüne oturması için h*0.745'e indirildi!
         val bottomY = h * 0.745f
         val btnH = h * 0.082f
@@ -405,11 +407,12 @@ object EnergyMonitorDrawer {
         val kmStr = String.format("%.1f km", trip.totalDistanceKm)
         val mins = trip.totalTimeSeconds / 60
         val timeStr = if (mins >= 60) "${mins / 60} sa ${mins % 60} dk" else "$mins dk"
+        val fuelPct = tel.fuelLevelPercent ?: 65
 
-        textPaint.textSize = h * 0.032f
+        textPaint.textSize = h * 0.030f
         textPaint.color = Color.WHITE
         textPaint.textAlign = Paint.Align.LEFT
-        canvas.drawText("Toplam: $kmStr ($timeStr)", barL + 18f, bottomY + btnH * 0.42f, textPaint)
+        canvas.drawText("Toplam: $kmStr ($timeStr)  •  ⛽ %$fuelPct", barL + 16f, bottomY + btnH * 0.42f, textPaint)
 
         // Canlı Dağılım Yüzdeleri
         val evP = trip.evPercent

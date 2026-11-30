@@ -66,6 +66,19 @@ object ObdProtocol {
     }
 
     /**
+     * Yakıt Deposu Seviyesi (Fuel Tank Level Input) Parsing
+     * Komut: 012F\r
+     * Yanıt Örneği: 41 2F 96 -> 0x96 (150) * 100 / 255 = %58
+     */
+    fun parseFuelLevel(response: String): Int? {
+        val clean = cleanResponse(response)
+        val match = Regex("412F([0-9A-Fa-f]{2})").find(clean) ?: return null
+        val hex = match.groupValues[1]
+        val a = hex.toIntOrNull(16) ?: return null
+        return ((a * 100) / 255).coerceIn(0, 100)
+    }
+
+    /**
      * 12V Akü Voltajı (ELM327 Doğrudan Voltaj Okuma: AT RV\r)
      * Yanıt Örneği: "12.6V" veya "14.2V"
      */

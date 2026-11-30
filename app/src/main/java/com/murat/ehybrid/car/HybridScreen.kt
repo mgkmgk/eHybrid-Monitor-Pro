@@ -173,13 +173,15 @@ class TripFinishedSummaryScreen(
                 .build()
         )
 
-        // 6. 12V Akü Durumu
+        // 6. 12V Akü & Kalan Yakıt Durumu
         val vText = String.format("%.2fV", tel.battery12vVoltage)
         val vStatus = if (tel.battery12vVoltage >= 12.4f) "Sağlıklı" else "Kontrol Önerilir"
+        val fuelPct = tel.fuelLevelPercent ?: 65
+        val fuelL = tel.fuelLevelLiters
         paneBuilder.addRow(
             Row.Builder()
-                .setTitle("🔋 12V Akü Voltajı: $vText ($vStatus)")
-                .addText("Sürüş sonu akü durumu normal. Kayıt günlüğe eklendi.")
+                .setTitle("🔋 Akü: $vText ($vStatus)  •  ⛽ Kalan Yakıt: %$fuelPct (~${String.format("%.0f", fuelL)}L)")
+                .addText("Depoda tahmini ${String.format("%.1f", fuelL)} Litre benzin mevcut (40L Depo).")
                 .build()
         )
 
@@ -258,12 +260,14 @@ class HybridSummaryScreen(carContext: CarContext) : Screen(carContext) {
                 .build()
         )
 
-        // 4. 12V Akü & Park Tüketim Durumu
+        // 4. 12V Akü, Kalan Yakıt & Park Tüketim Durumu
         val drainInfo = if (tel.parkDrainSummary.isNotEmpty()) tel.parkDrainSummary else "Park tüketim verisi hesaplanıyor..."
+        val fuelPct = tel.fuelLevelPercent ?: 65
+        val fuelL = tel.fuelLevelLiters
         paneBuilder.addRow(
             Row.Builder()
-                .setTitle("🔋 12V Akü Voltajı: ${String.format("%.2f", tel.battery12vVoltage)}V")
-                .addText(drainInfo)
+                .setTitle("🔋 Akü: ${String.format("%.2f", tel.battery12vVoltage)}V  •  ⛽ Kalan: %$fuelPct (~${String.format("%.0f", fuelL)}L)")
+                .addText("Tahmini Depo: ${String.format("%.1f", fuelL)} Litre / 40L  •  $drainInfo")
                 .build()
         )
 

@@ -256,35 +256,79 @@ fun HybridDashboardScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 12V Akü & Park Tüketim Kartı
-        Card(
+        // 12V Akü & Yakıt Deposu Kartları (Yan Yana)
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF182232))
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp).fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("12V AKÜ VOLTAJI", fontSize = 11.sp, color = Color(0xFF8E9EB5))
-                    val vStatus = if (telemetry.battery12vVoltage >= 13.5f) "Şarj Devrede ⚡" else "Dinlenme"
-                    Text(vStatus, fontSize = 11.sp, color = if (telemetry.battery12vVoltage >= 13.5f) Color(0xFF00E5FF) else Color.Gray)
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${String.format("%.2f", telemetry.battery12vVoltage)} Volt",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                if (telemetry.parkDrainSummary.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+            // 12V Akü Kartı
+            Card(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF182232))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("12V AKÜ", fontSize = 11.sp, color = Color(0xFF8E9EB5))
+                        val vStatus = if (telemetry.battery12vVoltage >= 13.5f) "Şarj ⚡" else "Normal"
+                        Text(vStatus, fontSize = 10.sp, color = if (telemetry.battery12vVoltage >= 13.5f) Color(0xFF00E5FF) else Color(0xFF00E676))
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = telemetry.parkDrainSummary,
-                        fontSize = 12.sp,
-                        color = Color(0xFF00E676)
+                        text = "${String.format("%.2f", telemetry.battery12vVoltage)}V",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (telemetry.parkDrainSummary.isNotEmpty()) telemetry.parkDrainSummary else "Sağlıklı",
+                        fontSize = 10.sp,
+                        color = Color(0xFF00E676),
+                        maxLines = 1
+                    )
+                }
+            }
+
+            // Yakıt Deposu Kartı (40 Litre Depo)
+            val fuelPct = telemetry.fuelLevelPercent ?: 65
+            val fuelL = telemetry.fuelLevelLiters
+            val fuelColor = when {
+                fuelPct <= 15 -> Color(0xFFFF5252)
+                fuelPct <= 30 -> Color(0xFFFFD600)
+                else -> Color(0xFF00E676)
+            }
+            Card(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF182232))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("YAKIT DEPOSU", fontSize = 11.sp, color = Color(0xFF8E9EB5))
+                        Text("%$fuelPct", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = fuelColor)
+                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "~${String.format("%.1f", fuelL)} L",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { (fuelPct / 100f).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                        color = fuelColor,
+                        trackColor = Color(0xFF243242)
                     )
                 }
             }
