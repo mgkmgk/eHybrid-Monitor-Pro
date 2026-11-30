@@ -1,72 +1,66 @@
-# Honda e:HEV Energy Monitor & Telemetry - Pro Edition (Android Auto)
+# Honda e:HEV Enerji Monitörü & Telemetri - Pro Sürüm (Android Auto)
 
-An advanced real-time vehicle telemetry and 3D animated energy flow monitor designed for **Honda e:HEV hybrid vehicles** (2021–2025 HR-V, Civic, Jazz, ZR-V, CR-V), running natively on **Android Auto** and mobile devices via standard Bluetooth OBD-2 adapters (Vgate, ELM327).
-
----
-
-## 🌟 Pro Edition Features
-
-- **Hardware-Locked Commercial Licensing:**
-  - Device-specific hardware ID generation (`HRV-XXXX-XXXX`).
-  - Built-in **Try-Before-You-Buy Demo Mode:** 3 full test drives (up to 20 minutes per drive) with automatic lock overlay upon expiration.
-  - One-tap WhatsApp request button for instant license procurement.
-  - Offline cryptographic key verification (cannot be shared or pirated across devices).
-- **Cinematic 3D Cutaway Display:** Real-time energy flow animations depicting battery power, series hybrid generation, direct engine lock-up clutch drive, and regenerative braking.
-- **Trip Finished Summary Pop-up:**
-  - Interactive "Sürüşü Bitir" action strip button displaying comprehensive trip analytics (% EV, % Hybrid, % Engine drive, average & maximum speed, efficiency score, and 12V battery health).
-  - "Yeni Sürüş Başlat" one-tap trip reset.
-- **Fail-Safe Trip Auto-Saving:**
-  - Automatic trip logging upon car ignition off or Bluetooth OBD disconnect, ensuring zero lost telemetry.
-- **Optimized UI Coordinates:**
-  - Bottom driving distribution bar carefully positioned above Android Auto taskbar without obscuring the vehicle front wheels.
-- **12V Auxiliary Battery Health Guard:** Continuous monitoring of 12V battery voltage with overnight park drain calculations.
-- **10-Trip Persistent History Log:** Stores and displays metrics for your last 10 driving sessions.
-- **Simulation / Demo Mode:** Built-in test drive simulator for home testing without needing a vehicle connection.
+**Honda e:HEV hibrit araçlar** (2021–2025 HR-V, Civic, Jazz, ZR-V, CR-V) için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, sürüş modları dağılımı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
 
 ---
 
-## 🔑 License Generator Tool
+## 🌟 Pro Sürüm Özellikleri
 
-Includes an offline single-file HTML generator (`Honda_Lisans_Uretici.html`) for the distributor to generate 6-digit cryptographic activation keys from buyer device IDs in seconds.
+- **Cihaz Donanımına Kilitli Güvenli Lisanslama:**
+  - Telefona özel benzersiz donanım kimliği (`HRV-XXXX-XXXX`).
+  - **Dene ve Satın Al (Demo Modu):** İlk 3 test sürüşü veya sürüş başı 20 dakika boyunca tamamen serbest ve kısıtlamasız deneme imkanı. Süre dolduğunda şık bir kilit ekranı devreye girer.
+  - Tek tıkla WhatsApp üzerinden lisans isteme butonu.
+  - Kriptografik anahtar doğrulama (şifre başka telefona kopyalanamaz, korsan dağıtılamaz).
+- **Sinematik 3D Gövde ve Canlı Enerji Akışı:**
+  - Batarya gücü, seri hibrit şarj jeneratörü, direkt motor otoyol debriyajı (lock-up) ve rejeneratif frenleme akışlarını canlı foton animasyonlarıyla çizer.
+- **Sürüş Sonu Detaylı Özet Kartı (Pop-up):**
+  - "Sürüşü Bitir" butonu ile yapılan toplam km, süre, ortalama/maksimum hız, %EV, %Hibrit, %Motor dağılımı, elektrikli verimlilik skoru ve 12V akü durumu ekrana gelir.
+  - "Yeni Sürüş Başlat" butonu ile tek tıkla rota sıfırlama.
+- **Kontak Kapanması / Otomatik Kayıt Güvencesi:**
+  - Butona basmayı unutsanız bile araç kontağı kapandığında veya OBD bağlantısı koptuğunda sürüş verileri asla kaybolmaz, son 10 sürüş günlüğüne otomatik işlenir.
+- **Honda CONNECT Ekranına Özel Optimize Alt Bar:**
+  - Bilgi kutusu ve 3 renkli sürüş dağılım çizgisi, aracın ön tekerlek görselini kapatmayacak ve Android Auto alt çubuğunun tam üstüne oturacak şekilde hizalanmıştır.
+- **12V Akü & Park Tüketim Takibi:**
+  - Akünün şarj durumu ve gece park halindeki voltaj düşüşünü takip ederek akü bitme sürprizlerini önler.
+- **Son 10 Sürüş Günlüğü:**
+  - Geçmiş sürüşlerinizi tarih, km, süre ve hibrit dağılım yüzdeleriyle saklar.
+- **Test & Simülasyon Modu:**
+  - Araca bağlı değilken evde deneme yapabilmeniz için gerçekçi hızlanma ve mod geçişi simülatörü.
 
 ---
 
-## Architecture & Tech Stack
+## 🔑 Lisans Üretici Aracı (Dağıtıcı İçin)
 
-- **Platform:** Android Auto (Car App Library) & Mobile
-- **Language:** Kotlin 2.0+
-- **UI:** Jetpack Compose (Mobile) & SurfaceRenderer Canvas (Android Auto)
-- **OBD-2 Communication:** Bluetooth SPP / RFCOMM with standard SAE J1979 PIDs & Honda Mode 22 BMS monitoring
-- **Async & Reactive Flow:** Kotlin Coroutines & StateFlow
+Proje içerisinde yer alan `tools/Honda_Lisans_Uretici.html` dosyasını bilgisayarınızda veya telefonunuzda açarak; müşterinin gönderdiği Cihaz Kodunu girip saniyeler içinde 6 haneli aktivasyon şifresini üretebilirsiniz.
 
 ---
 
-## Supported OBD-2 Adapters
+## 📱 Desteklenen OBD-2 Cihazları
 
-- Vgate (iCar Pro, vLinker series)
-- Standard ELM327 Bluetooth v1.5 / v2.1 adapters
+- Vgate (iCar Pro Bluetooth, vLinker serisi)
+- Standart ELM327 Bluetooth v1.5 / v2.1 adaptörleri
 - Konnwei (KW902, KW903)
-- Veepeak & Viecar Bluetooth adapters
+- Veepeak & Viecar Bluetooth adaptörleri
 
 ---
 
-## Building from Source
+## 🛠️ Kaynak Koddan Derleme
 
-1. Clone this repository:
+1. Projeyi klonlayın:
    ```bash
-   git clone https://github.com/<your-username>/HondaEhev.git
-   cd HondaEhev
+   git clone https://github.com/mgkmgk/HondaEhev-Pro.git
+   cd HondaEhev-Pro
    ```
-2. Open in **Android Studio Ladybug (2024.2+)** with JDK 21.
-3. Build debug APK using command line:
+2. **Android Studio Ladybug (2024.2+)** ve JDK 21 ile açın.
+3. Terminalden derlemek için:
    ```bash
    ./gradlew assembleDebug
    ```
-   The compiled APK will be located at:
+   Üretilen APK konumu:
    `app/build/outputs/apk/debug/app-debug.apk`
 
 ---
 
-## Disclaimer
+## ⚠️ Yasal Uyarı
 
-This software is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Honda Motor Co., Ltd. All vehicle brand names and model references are used solely for compatibility identification under fair use.
+Bu yazılım bağımsız bir geliştirme projesidir. Honda Motor Co., Ltd. veya bağlı kuruluşları ile resmi bir ortaklığı, sponsorluğu veya bağı bulunmamaktadır. Tüm marka ve model isimleri yalnızca donanım ve araç uyumluluğunu belirtmek amacıyla adil kullanım kapsamında kullanılmıştır.
