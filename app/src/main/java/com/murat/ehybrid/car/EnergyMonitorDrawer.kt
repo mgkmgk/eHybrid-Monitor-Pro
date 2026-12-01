@@ -263,10 +263,17 @@ object EnergyMonitorDrawer {
     private fun drawHeader(canvas: Canvas, w: Float, h: Float, tel: EhevTelemetry, trip: TripStats) {
         val headerH = h * 0.14f
 
-        // 1. Sol Üst: e-HYBRID Başlığı
+        // 1. Sol Üst: e-HYBRID Başlığı + Versiyon
         textPaint.textSize = h * 0.048f
         textPaint.color = Color.WHITE
-        canvas.drawText("e-HYBRID", w * 0.04f, headerH * 0.50f, textPaint)
+        val titleStr = "e-HYBRID"
+        canvas.drawText(titleStr, w * 0.04f, headerH * 0.50f, textPaint)
+        val titleW = textPaint.measureText(titleStr)
+        subTextPaint.textSize = h * 0.022f
+        subTextPaint.color = Color.parseColor("#8FA8BE")
+        subTextPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText("v${com.murat.ehybrid.BuildConfig.VERSION_NAME}", w * 0.04f + titleW + 10f, headerH * 0.50f, subTextPaint)
+        subTextPaint.textAlign = Paint.Align.CENTER
 
         // 2. Sol Üst Başlık Altı: Canlı OBD Bağlantı Durumu Rozeti
         drawObdStatusBadge(canvas, w, h, tel)

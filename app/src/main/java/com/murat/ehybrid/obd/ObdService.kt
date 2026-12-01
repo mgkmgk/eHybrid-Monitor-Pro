@@ -23,20 +23,18 @@ class ObdService : Service() {
             bluetoothManager = ObdBluetoothManager(applicationContext)
         }
         startForegroundServiceNotification()
-        // Otomatik olarak eşleşmiş Vgate / OBD cihazına bağlan
-        bluetoothManager?.connectToPairedObd()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        if (action == "START_SIMULATION") {
-            bluetoothManager?.startSimulation()
-        } else if (action == "CONNECT_OBD") {
-            bluetoothManager?.connectToPairedObd()
-        } else {
-            // Normal başlangıçta da bağlanmayı dene
-            if (bluetoothManager?.isSimulationMode != true) {
-                bluetoothManager?.connectToPairedObd()
+        when (action) {
+            "START_SIMULATION" -> bluetoothManager?.startSimulation()
+            "FORCE_RECONNECT_OBD" -> bluetoothManager?.connectToPairedObd(forceReconnect = true)
+            "CONNECT_OBD" -> bluetoothManager?.connectToPairedObd(forceReconnect = false)
+            else -> {
+                if (bluetoothManager?.isSimulationMode != true) {
+                    bluetoothManager?.connectToPairedObd(forceReconnect = false)
+                }
             }
         }
         return START_STICKY

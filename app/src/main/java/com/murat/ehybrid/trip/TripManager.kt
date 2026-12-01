@@ -58,11 +58,12 @@ object TripManager {
         }
     }
 
-    fun updateObdStatus(status: ObdConnectionStatus, message: String) {
+    fun updateObdStatus(status: ObdConnectionStatus, message: String, debugInfo: String? = null) {
         val current = _telemetry.value
         _telemetry.value = current.copy(
             obdStatus = status,
             obdMessage = message,
+            obdDebugInfo = debugInfo ?: current.obdDebugInfo,
             isConnected = (status == ObdConnectionStatus.CONNECTED || status == ObdConnectionStatus.SIMULATION)
         )
     }
@@ -79,7 +80,8 @@ object TripManager {
         battery12vVoltage: Float = 12.6f,
         fuelLevelPercent: Int? = null,
         obdStatus: ObdConnectionStatus? = null,
-        obdMessage: String? = null
+        obdMessage: String? = null,
+        obdDebugInfo: String? = null
     ) {
         val now = System.currentTimeMillis()
         val dtSeconds = ((now - lastUpdateTime) / 1000.0).coerceIn(0.1, 5.0)
@@ -132,6 +134,7 @@ object TripManager {
 
         val effectiveStatus = obdStatus ?: _telemetry.value.obdStatus
         val effectiveMsg = obdMessage ?: _telemetry.value.obdMessage
+        val effectiveDebug = obdDebugInfo ?: _telemetry.value.obdDebugInfo
 
         _telemetry.value = EhevTelemetry(
             speedKmH = speedKmH,
@@ -146,7 +149,8 @@ object TripManager {
             parkDrainSummary = TripStorage.parkDrainSummaryFlow.value,
             isConnected = isConnected,
             obdStatus = effectiveStatus,
-            obdMessage = effectiveMsg
+            obdMessage = effectiveMsg,
+            obdDebugInfo = effectiveDebug
         )
 
         // Sürüş İstatistiklerini güncelle

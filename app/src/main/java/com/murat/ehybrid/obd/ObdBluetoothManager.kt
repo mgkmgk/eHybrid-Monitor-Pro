@@ -9,6 +9,7 @@ import android.util.Log
 import com.murat.ehybrid.model.ObdConnectionStatus
 import com.murat.ehybrid.trip.TripManager
 import kotlinx.coroutines.*
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -23,20 +24,33 @@ class ObdBluetoothManager(private val context: Context) {
     private var inputStream: InputStream? = null
     private var outputStream: OutputStream? = null
 
+    private var connectJob: Job? = null
     private var pollingJob: Job? = null
     private var simulationJob: Job? = null
     private var reconnectJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    @Volatile
+    private var isConnecting: Boolean = false
+
     var isSimulationMode: Boolean = false
         private set
 
     private var connectedDeviceName: String = ""
+    private var activeProtocol: String = "?"
 
     /**
-     * Eşleşmiş (paired) cihazlar arasından OBD/ELM327 olanı otomatik bul ve bağlan
+     * Eşleşmiş (paired) cihazlar arasından OBD/ELM327 olanı otomatik bul ve bağlan.
+     * Halihazırda bağlı veya bağlanıyorsa (ve forceReconnect=false ise) mevcut bağlantıyı bozmaz.
      */
-    fun connectToPairedObd(): Boolean {
+    fun connectToPairedObd(forceReconnect: Boolean = false): Boolean {
+        if (!forceReconnect && !isSimulationMode) {
+            if (isConnecting || (socket?.isConnected == true && pollingJob?.isActive == true)) {
+                Log.d(tag, "OBD zaten bağlı veya bağlanıyor, tekrar bağlantı atlandı.")
+                return true
+            }
+        }
+
         stopSimulation()
         reconnectJob?.cancel()
 
@@ -50,10 +64,21 @@ class ObdBluetoothManager(private val context: Context) {
 
         try {
             val pairedDevices: Set<BluetoothDevice> = adapter.bondedDevices ?: emptySet()
-            val obdKeywords = listOf("VGATE", "OBD", "ELM", "ICAR", "KONNWEI", "V-LINK", "BT-OBD", "LINK")
-            val targetDevice = pairedDevices.firstOrNull { device ->
-                val name = (device.name ?: "").uppercase()
-                obdKeywords.any { name.contains(it) }
+            // Öncelik sırası: Classic BT SPP uyumlu cihazlar (IOS-Vlink genelde BLE-only olduğu için en sona bırakılır)
+            val priorityKeywords = listOf("ANDROID-VLINK", "VGATE", "VLINKER", "ICAR", "OBDII", "OBD", "ELM327", "ELM", "KONNWEI", "V-LINK", "BT-OBD")
+            var targetDevice = pairedDevices
+                .filter { !(it.name ?: "").uppercase().contains("IOS") }
+                .firstOrNull { device ->
+                    val name = (device.name ?: "").uppercase()
+                    priorityKeywords.any { name.contains(it) }
+                }
+
+            if (targetDevice == null) {
+                val fallbackKeywords = listOf("VGATE", "OBD", "ELM", "ICAR", "KONNWEI", "V-LINK", "LINK")
+                targetDevice = pairedDevices.firstOrNull { device ->
+                    val name = (device.name ?: "").uppercase()
+                    fallbackKeywords.any { name.contains(it) }
+                }
             }
 
             if (targetDevice != null) {
@@ -74,40 +99,92 @@ class ObdBluetoothManager(private val context: Context) {
     fun connectToDevice(device: BluetoothDevice) {
         stopSimulation()
         reconnectJob?.cancel()
+        pollingJob?.cancel()
+        pollingJob = null
+        connectJob?.cancel()
 
-        scope.launch {
+        isConnecting = true
+        connectJob = scope.launch {
             try {
                 connectedDeviceName = device.name ?: "Vgate OBD"
                 Log.d(tag, "Bağlanılıyor: $connectedDeviceName (${device.address})")
-                TripManager.updateObdStatus(ObdConnectionStatus.CONNECTING, "Bağlanılıyor: $connectedDeviceName")
+                TripManager.updateObdStatus(
+                    ObdConnectionStatus.CONNECTING,
+                    "Bağlanılıyor: $connectedDeviceName",
+                    "Soket açılıyor..."
+                )
 
-                socket?.close()
-                socket = try {
-                    device.createRfcommSocketToServiceRecord(sppUuid)
-                } catch (e: Exception) {
-                    // Reflection fallback
-                    val method = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
-                    method.invoke(device, 1) as BluetoothSocket
+                closeSocketQuietly()
+
+                try {
+                    BluetoothAdapter.getDefaultAdapter()?.cancelDiscovery()
+                } catch (_: Exception) {}
+
+                val connectedSocket = openRfcommSocketWithFallback(device)
+                socket = connectedSocket
+                inputStream = connectedSocket.inputStream
+                outputStream = connectedSocket.outputStream
+
+                Log.d(tag, "OBD Soket Bağlandı, ELM327 başlatılıyor...")
+                TripManager.updateObdStatus(
+                    ObdConnectionStatus.CONNECTING,
+                    "OBD Başlatılıyor ($connectedDeviceName)",
+                    "ELM327 / CAN protokolü aranıyor..."
+                )
+
+                val ecuLocked = initElm327()
+                isConnecting = false
+
+                if (ecuLocked) {
+                    Log.d(tag, "OBD & Araç ECU Bağlantısı Tamamlandı. Protokol: $activeProtocol")
+                    TripManager.updateObdStatus(
+                        ObdConnectionStatus.CONNECTED,
+                        "OBD Bağlantısı Yapıldı ($connectedDeviceName)",
+                        "Proto:$activeProtocol | ECU:OK"
+                    )
+                } else {
+                    Log.w(tag, "OBD adaptörü bağlı ama ECU henüz yanıt vermedi (Kontak/READY kapalı olabilir).")
+                    TripManager.updateObdStatus(
+                        ObdConnectionStatus.CONNECTED,
+                        "Vgate Bağlı • ECU Bekleniyor (Kontak Açın)",
+                        "Proto:$activeProtocol | ECU:Bekleniyor"
+                    )
                 }
 
-                socket?.connect()
-
-                inputStream = socket?.inputStream
-                outputStream = socket?.outputStream
-
-                Log.d(tag, "OBD Soket Bağlandı, ELM başlatılıyor...")
-                TripManager.updateObdStatus(ObdConnectionStatus.CONNECTING, "OBD Başlatılıyor ($connectedDeviceName)")
-                initElm327()
-
-                Log.d(tag, "OBD Bağlantısı Tamamlandı.")
-                TripManager.updateObdStatus(ObdConnectionStatus.CONNECTED, "OBD Bağlantısı Yapıldı ($connectedDeviceName)")
-                startPolling()
+                startPolling(initialEcuLocked = ecuLocked)
+            } catch (e: CancellationException) {
+                isConnecting = false
+                throw e
             } catch (e: Exception) {
+                isConnecting = false
                 Log.e(tag, "Bağlantı hatası: ${e.message}")
-                disconnectInternal("Bağlantı Başarısız")
+                disconnectInternal("Bağlantı Başarısız (${e.javaClass.simpleName})")
                 scheduleAutoReconnect()
             }
         }
+    }
+
+    private fun openRfcommSocketWithFallback(device: BluetoothDevice): BluetoothSocket {
+        try {
+            val s = device.createRfcommSocketToServiceRecord(sppUuid)
+            s.connect()
+            return s
+        } catch (e1: Exception) {
+            Log.w(tag, "Standart RFCOMM başarısız, insecure deneniyor: ${e1.message}")
+        }
+
+        try {
+            val s = device.createInsecureRfcommSocketToServiceRecord(sppUuid)
+            s.connect()
+            return s
+        } catch (e2: Exception) {
+            Log.w(tag, "Insecure RFCOMM başarısız, reflection kanal 1 deneniyor: ${e2.message}")
+        }
+
+        val method = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+        val s = method.invoke(device, 1) as BluetoothSocket
+        s.connect()
+        return s
     }
 
     private fun scheduleAutoReconnect() {
@@ -115,50 +192,111 @@ class ObdBluetoothManager(private val context: Context) {
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
             delay(5000)
-            if (socket == null && !isSimulationMode) {
+            if (socket == null && !isConnecting && !isSimulationMode) {
                 Log.d(tag, "OBD otomatik yeniden bağlanma deneniyor...")
-                connectToPairedObd()
+                connectToPairedObd(forceReconnect = false)
             }
         }
     }
 
-    private fun initElm327() {
-        sendRaw("AT Z\r", 1000)      // Reset
-        sendRaw("AT E0\r", 200)     // Echo Off
-        sendRaw("AT L0\r", 200)     // Linefeed Off
-        sendRaw("AT S0\r", 200)     // Spaces Off
-        sendRaw("AT SP 0\r", 500)   // Otomatik protokol bul
+    /**
+     * ELM327 / Vgate temiz başlatma ve hibrit CAN protokolü kilitleme
+     */
+    private fun initElm327(): Boolean {
+        sendCommand("AT Z", 2500)
+        Thread.sleep(350)
+
+        sendCommand("AT E0", 600)    // Echo Off
+        sendCommand("AT L0", 600)    // Linefeed Off
+        sendCommand("AT S0", 600)    // Spaces Off
+        sendCommand("AT H0", 600)    // Headers Off
+        sendCommand("AT CAF1", 600)  // CAN Auto Formatting On
+        sendCommand("AT AT1", 600)   // Adaptive Timing Auto1
+        sendCommand("AT ST 64", 600) // ECU timeout = 400ms
+
+        return probeCanProtocol()
     }
 
-    private fun startPolling() {
+    /**
+     * Araç CAN protokolünü algılar ve kilitler.
+     * Önce AT SP 0 (Oto), yanıt yoksa CAN 29-bit 500k (AT SP 7) ve CAN 11-bit 500k (AT SP 6) dener.
+     */
+    private fun probeCanProtocol(): Boolean {
+        sendCommand("AT SP 0", 800)
+        var resp = cleanRaw(sendCommand("0100", 5000))
+        if (resp.contains("4100")) {
+            activeProtocol = cleanRaw(sendCommand("AT DPN", 600)).ifEmpty { "AUTO" }
+            return true
+        }
+
+        // ISO 15765-4 CAN (29-bit ID, 500 kbaud)
+        sendCommand("AT SP 7", 800)
+        resp = cleanRaw(sendCommand("0100", 3000))
+        if (resp.contains("4100")) {
+            activeProtocol = "7(CAN29)"
+            return true
+        }
+
+        // ISO 15765-4 CAN (11-bit ID, 500 kbaud)
+        sendCommand("AT SP 6", 800)
+        resp = cleanRaw(sendCommand("0100", 3000))
+        if (resp.contains("4100")) {
+            activeProtocol = "6(CAN11)"
+            return true
+        }
+
+        sendCommand("AT SP 0", 800)
+        activeProtocol = cleanRaw(sendCommand("AT DPN", 600)).ifEmpty { "AUTO" }
+        return false
+    }
+
+    private fun startPolling(initialEcuLocked: Boolean) {
         pollingJob?.cancel()
         pollingJob = scope.launch {
             var cycle = 0
+            var speed = 0
+            var rpm = 0
             var coolantTemp = 85
             var batterySoc: Int? = null
             var battery12v: Float = 12.6f
             var fuelLevel: Int? = null
 
+            var ecuResponding = initialEcuLocked
+            var noDataStreak = 0
+            var bms22FailCount = 0
+
             while (isActive) {
                 try {
-                    // 1. Hız oku (010D)
-                    val speedResp = sendRaw("010D\r", 120)
-                    val speed = ObdProtocol.parseSpeed(speedResp) ?: 0
-
-                    // 2. Motor Devri (010C)
-                    val rpmResp = sendRaw("010C\r", 120)
-                    val rpm = ObdProtocol.parseRpm(rpmResp) ?: 0
-
                     cycle++
 
-                    // 3. Her 6 döngüde bir 12V Akü Voltajı oku
-                    if (cycle % 6 == 0) {
-                        val vResp = sendRaw("AT RV\r", 100)
+                    // 1. Hız oku (010D)
+                    val speedResp = sendCommand("010D", 1000)
+                    val speedParsed = ObdProtocol.parseSpeed(speedResp)
+
+                    // 2. Motor Devri oku (010C)
+                    val rpmResp = sendCommand("010C", 1000)
+                    val rpmParsed = ObdProtocol.parseRpm(rpmResp)
+
+                    if (speedParsed != null || rpmParsed != null) {
+                        if (speedParsed != null) speed = speedParsed
+                        if (rpmParsed != null) rpm = rpmParsed
+                        ecuResponding = true
+                        noDataStreak = 0
+                    } else {
+                        noDataStreak++
+                        if (noDataStreak >= 4) {
+                            ecuResponding = false
+                        }
+                    }
+
+                    // 3. İlk döngüde ve her 8 döngüde bir 12V Akü Voltajı oku
+                    if (cycle == 1 || cycle % 8 == 0) {
+                        val vResp = sendCommand("AT RV", 800)
                         val vParsed = ObdProtocol.parseVoltage(vResp)
                         if (vParsed != null && vParsed in 9.0f..16.0f) {
                             battery12v = vParsed
-                        } else {
-                            val vModResp = sendRaw("0142\r", 100)
+                        } else if (ecuResponding) {
+                            val vModResp = sendCommand("0142", 800)
                             val vMod = ObdProtocol.parseControlModuleVoltage(vModResp)
                             if (vMod != null && vMod in 9.0f..16.0f) {
                                 battery12v = vMod
@@ -166,37 +304,63 @@ class ObdBluetoothManager(private val context: Context) {
                         }
                     }
 
-                    // 4. Her 8 döngüde bir Hibrit Batarya SOC oku
-                    if (cycle % 8 == 0) {
-                        val socResp = sendRaw("015B\r", 150)
-                        val parsedSoc = ObdProtocol.parseBatterySoc(socResp)
-                        if (parsedSoc != null && parsedSoc > 0) {
-                            batterySoc = parsedSoc
-                        } else {
-                            val ehybridSocResp = sendRaw("222002\r", 150)
-                            val ehybridSoc = ObdProtocol.parseHybridBmsSoc(ehybridSocResp)
-                            if (ehybridSoc != null && ehybridSoc > 0) {
-                                batterySoc = ehybridSoc
+                    if (ecuResponding) {
+                        // 4. İlk döngüde ve her 10 döngüde bir Hibrit Batarya SOC oku
+                        if (cycle == 1 || cycle % 10 == 0) {
+                            val socResp = sendCommand("015B", 1000)
+                            val parsedSoc = ObdProtocol.parseBatterySoc(socResp)
+                            if (parsedSoc != null && parsedSoc > 0) {
+                                batterySoc = parsedSoc
+                            } else if (bms22FailCount < 2) {
+                                val bmsSocResp = sendCommand("222002", 1000)
+                                val bmsSoc = ObdProtocol.parseHybridBmsSoc(bmsSocResp)
+                                if (bmsSoc != null && bmsSoc > 0) {
+                                    batterySoc = bmsSoc
+                                    bms22FailCount = 0
+                                } else {
+                                    bms22FailCount++
+                                }
                             }
                         }
-                    }
 
-                    // 5. Her 15 döngüde bir Hararet oku
-                    if (cycle % 15 == 0) {
-                        val tempResp = sendRaw("0105\r", 120)
-                        coolantTemp = ObdProtocol.parseCoolantTemp(tempResp) ?: coolantTemp
-                    }
+                        // 5. İlk döngüde ve her 15 döngüde bir Hararet oku
+                        if (cycle == 1 || cycle % 15 == 0) {
+                            val tempResp = sendCommand("0105", 1000)
+                            coolantTemp = ObdProtocol.parseCoolantTemp(tempResp) ?: coolantTemp
+                        }
 
-                    // 6. Her 20 döngüde bir Kalan Yakıt Deposu Seviyesi oku (012F)
-                    if (cycle % 20 == 0) {
-                        val fuelResp = sendRaw("012F\r", 120)
-                        val parsedFuel = ObdProtocol.parseFuelLevel(fuelResp)
-                        if (parsedFuel != null && parsedFuel in 0..100) {
-                            fuelLevel = parsedFuel
+                        // 6. İlk döngüde ve her 20 döngüde bir Kalan Yakıt Deposu Seviyesi oku (012F)
+                        if (cycle == 1 || cycle % 20 == 0) {
+                            val fuelResp = sendCommand("012F", 1000)
+                            val parsedFuel = ObdProtocol.parseFuelLevel(fuelResp)
+                            if (parsedFuel != null && parsedFuel in 0..100) {
+                                fuelLevel = parsedFuel
+                            }
+                        }
+                    } else if (noDataStreak % 6 == 0) {
+                        Log.d(tag, "ECU yanıt vermiyor, CAN protokolü tekrar yoklanıyor...")
+                        if (probeCanProtocol()) {
+                            ecuResponding = true
+                            noDataStreak = 0
+                            cycle = 0
                         }
                     }
 
-                    // Telemetriyi güncelle
+                    val statusMsg = if (ecuResponding) {
+                        "OBD Bağlantısı Yapıldı ($connectedDeviceName)"
+                    } else {
+                        "Vgate Bağlı • ECU Bekleniyor (Kontak/READY Açın)"
+                    }
+
+                    val debugStr = if (ecuResponding) {
+                        val fStr = fuelLevel?.let { "%$it" } ?: "-"
+                        val sStr = batterySoc?.let { "%$it" } ?: "oto"
+                        "Proto:$activeProtocol | ECU:OK | Hız:$speed Devir:$rpm Isı:${coolantTemp}°C Yakıt:$fStr SOC:$sStr"
+                    } else {
+                        val rawSample = cleanRaw(speedResp).take(18).ifEmpty { "BOS" }
+                        "Proto:$activeProtocol | ECU:YOK | 010D Yanıt:$rawSample"
+                    }
+
                     TripManager.updateTelemetry(
                         speedKmH = speed,
                         engineRpm = rpm,
@@ -206,38 +370,90 @@ class ObdBluetoothManager(private val context: Context) {
                         battery12vVoltage = battery12v,
                         fuelLevelPercent = fuelLevel,
                         obdStatus = ObdConnectionStatus.CONNECTED,
-                        obdMessage = "OBD Bağlantısı Yapıldı ($connectedDeviceName)"
+                        obdMessage = statusMsg,
+                        obdDebugInfo = debugStr
                     )
 
-                    delay(120)
+                    delay(if (ecuResponding) 80 else 600)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    Log.e(tag, "Bluetooth I/O koptu: ${e.message}")
+                    break
                 } catch (e: Exception) {
                     Log.e(tag, "Polling hatası: ${e.message}")
                     break
                 }
             }
-            disconnectInternal("Bağlantı Kesildi")
-            scheduleAutoReconnect()
+            if (isActive) {
+                disconnectInternal("Bağlantı Kesildi")
+                scheduleAutoReconnect()
+            }
         }
     }
 
-    private fun sendRaw(cmd: String, waitMs: Long): String {
-        val out = outputStream ?: return ""
-        val input = inputStream ?: return ""
+    /**
+     * ELM327 / Vgate için '>' prompt karakterini bekleyen gerçek senkron komut okuyucu.
+     */
+    @Throws(IOException::class)
+    private fun sendCommand(cmd: String, timeoutMs: Long): String {
+        val out = outputStream ?: throw IOException("OutputStream null")
+        val input = inputStream ?: throw IOException("InputStream null")
 
-        try {
-            out.write(cmd.toByteArray())
-            out.flush()
-            Thread.sleep(waitMs)
-
-            val buffer = ByteArray(256)
-            val bytesRead = input.read(buffer)
-            if (bytesRead > 0) {
-                return String(buffer, 0, bytesRead)
-            }
-        } catch (e: Exception) {
-            Log.e(tag, "sendRaw hatası: ${e.message}")
+        val drainBuf = ByteArray(256)
+        while (input.available() > 0) {
+            input.read(drainBuf)
         }
-        return ""
+
+        val fullCmd = if (cmd.endsWith("\r")) cmd else "$cmd\r"
+        out.write(fullCmd.toByteArray(Charsets.US_ASCII))
+        out.flush()
+
+        val sb = StringBuilder()
+        val buf = ByteArray(256)
+        val deadline = System.currentTimeMillis() + timeoutMs
+
+        while (System.currentTimeMillis() < deadline) {
+            val avail = input.available()
+            if (avail > 0) {
+                val n = input.read(buf, 0, minOf(avail, buf.size))
+                if (n < 0) {
+                    throw IOException("Bluetooth akışı kapandı (EOF)")
+                }
+                if (n > 0) {
+                    val chunk = String(buf, 0, n, Charsets.US_ASCII)
+                    sb.append(chunk)
+                    if (sb.indexOf(">") >= 0) {
+                        break
+                    }
+                }
+            } else {
+                try {
+                    Thread.sleep(10)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
+
+        return sb.toString()
+    }
+
+    private fun cleanRaw(raw: String): String {
+        return raw.replace(" ", "")
+            .replace("\r", "")
+            .replace("\n", "")
+            .replace(">", "")
+            .trim()
+    }
+
+    private fun closeSocketQuietly() {
+        try { inputStream?.close() } catch (_: Exception) {}
+        try { outputStream?.close() } catch (_: Exception) {}
+        try { socket?.close() } catch (_: Exception) {}
+        inputStream = null
+        outputStream = null
+        socket = null
     }
 
     /**
@@ -256,7 +472,7 @@ class ObdBluetoothManager(private val context: Context) {
             var phase = 0
             var simSoc = 68
 
-            TripManager.updateObdStatus(ObdConnectionStatus.SIMULATION, "Simülasyon / Test Modu")
+            TripManager.updateObdStatus(ObdConnectionStatus.SIMULATION, "Simülasyon / Test Modu", "Simülasyon Aktif")
 
             while (isActive) {
                 when (phase) {
@@ -266,7 +482,7 @@ class ObdBluetoothManager(private val context: Context) {
                         simSoc = (simSoc - 1).coerceAtLeast(45)
                         if (speed >= 45) phase = 1
                     }
-                    1 -> { // Hibrit Sürüş (Seri e:HEV)
+                    1 -> { // Hibrit Sürüş
                         speed += 4
                         rpm = 1900 + (speed * 8)
                         simSoc = (simSoc + 1).coerceAtMost(70)
@@ -299,7 +515,8 @@ class ObdBluetoothManager(private val context: Context) {
                     battery12vVoltage = 14.1f,
                     fuelLevelPercent = 65,
                     obdStatus = ObdConnectionStatus.SIMULATION,
-                    obdMessage = "Simülasyon / Test Modu Aktif"
+                    obdMessage = "Simülasyon / Test Modu Aktif",
+                    obdDebugInfo = "Simülasyon Modu (Demo Verileri)"
                 )
 
                 delay(800)
@@ -314,15 +531,13 @@ class ObdBluetoothManager(private val context: Context) {
     }
 
     private fun disconnectInternal(reason: String) {
+        isConnecting = false
         TripManager.autoSaveTripIfEligible()
+        connectJob?.cancel()
+        connectJob = null
         pollingJob?.cancel()
         pollingJob = null
-        try {
-            inputStream?.close()
-            outputStream?.close()
-            socket?.close()
-        } catch (_: Exception) {}
-        socket = null
+        closeSocketQuietly()
         TripManager.updateTelemetry(
             speedKmH = 0,
             engineRpm = 0,
@@ -330,7 +545,8 @@ class ObdBluetoothManager(private val context: Context) {
             isConnected = false,
             batterySocPercent = null,
             obdStatus = ObdConnectionStatus.DISCONNECTED,
-            obdMessage = reason
+            obdMessage = reason,
+            obdDebugInfo = ""
         )
     }
 

@@ -30,7 +30,8 @@ data class EhevTelemetry(
     val parkDrainSummary: String = "",
     val isConnected: Boolean = false,
     val obdStatus: ObdConnectionStatus = ObdConnectionStatus.DISCONNECTED,
-    val obdMessage: String = "OBD Aranıyor..."
+    val obdMessage: String = "OBD Aranıyor...",
+    val obdDebugInfo: String = ""
 ) {
     val fuelLevelLiters: Float
         get() = ((fuelLevelPercent ?: 65) * 40.0f) / 100.0f

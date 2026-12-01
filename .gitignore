@@ -1,5 +1,6 @@
 # Built binaries and packages
 *.apk
+!release/*.apk
 *.aab
 *.ap_
 *.dex

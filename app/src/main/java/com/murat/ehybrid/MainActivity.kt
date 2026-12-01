@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
                     HybridDashboardScreen(
                         onConnectObd = {
                             val intent = Intent(this, ObdService::class.java).apply {
-                                action = "CONNECT_OBD"
+                                action = "FORCE_RECONNECT_OBD"
                             }
                             startService(intent)
                         },
@@ -147,7 +147,7 @@ fun HybridDashboardScreen(
             color = Color.White
         )
         Text(
-            text = "Akıllı Hibrit SUV Enerji Monitörü",
+            text = "Akıllı Hibrit SUV Enerji Monitörü  •  v${BuildConfig.VERSION_NAME}",
             fontSize = 13.sp,
             color = Color(0xFF00E5FF)
         )
@@ -166,10 +166,9 @@ fun HybridDashboardScreen(
             shape = RoundedCornerShape(10.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF14202C))
         ) {
-            Row(
+            Column(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = obdText,
@@ -177,6 +176,15 @@ fun HybridDashboardScreen(
                     fontWeight = FontWeight.Bold,
                     color = obdColor
                 )
+                if (telemetry.obdDebugInfo.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = telemetry.obdDebugInfo,
+                        fontSize = 10.sp,
+                        color = Color(0xFF8E9EB5),
+                        maxLines = 1
+                    )
+                }
             }
         }
 
