@@ -278,12 +278,7 @@ object EnergyMonitorDrawer {
         // 2. Sol Üst Başlık Altı: Canlı OBD Bağlantı Durumu Rozeti
         drawObdStatusBadge(canvas, w, h, tel)
 
-        // 3. Orta: Saat & 12V Akü Voltajı & Lisans Durumu
-        val timeStr = timeFormat.format(Date())
-        textPaint.textSize = h * 0.046f
-        textPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText(timeStr, w * 0.46f, headerH * 0.44f, textPaint)
-
+        // 3. Orta: 12V Akü Voltajı, Kalan Yakıt & Lisans Durumu (Saat kaldırıldı, çakışma yok)
         val vText = String.format("%.2fV", tel.battery12vVoltage)
         val vColor = when {
             tel.battery12vVoltage >= 13.5f -> Color.parseColor("#00E5FF") // Şarj aktif
@@ -292,21 +287,23 @@ object EnergyMonitorDrawer {
         }
         val fuelPct = tel.fuelLevelPercent ?: 65
         val fuelL = tel.fuelLevelLiters
-        subTextPaint.textSize = h * 0.026f
+        subTextPaint.textSize = h * 0.030f
         subTextPaint.color = vColor
+        subTextPaint.textAlign = Paint.Align.CENTER
         canvas.drawText("12V: $vText  •  ⛽ %$fuelPct (~${String.format("%.0f", fuelL)}L)", w * 0.50f, headerH * 0.44f, subTextPaint)
 
         // Lisans / Demo Alt Etiketi
+        subTextPaint.textSize = h * 0.024f
         val isPro = com.murat.ehybrid.license.LicenseManager.isPro.value
         if (isPro) {
             subTextPaint.color = Color.parseColor("#00E676")
-            canvas.drawText("PRO LİSANSLI", w * 0.51f, headerH * 0.82f, subTextPaint)
+            canvas.drawText("PRO LİSANSLI", w * 0.50f, headerH * 0.82f, subTextPaint)
         } else {
             val remTrips = com.murat.ehybrid.license.LicenseManager.remainingDemoTrips
             val remSeconds = (com.murat.ehybrid.license.LicenseManager.MAX_DEMO_TRIP_DURATION_SECONDS - trip.totalTimeSeconds).coerceAtLeast(0)
             val remMins = remSeconds / 60
             subTextPaint.color = Color.parseColor("#FFD180")
-            canvas.drawText("DEMO: $remTrips Sürüş ($remMins dk)", w * 0.51f, headerH * 0.82f, subTextPaint)
+            canvas.drawText("DEMO: $remTrips Sürüş ($remMins dk)", w * 0.50f, headerH * 0.82f, subTextPaint)
         }
 
         textPaint.textAlign = Paint.Align.LEFT
