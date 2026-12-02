@@ -7,9 +7,12 @@ import com.murat.ehybrid.model.TripStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 object TripManager {
+
+    private const val IDLE_NEW_TRIP_GAP_MS = 5L * 60L * 1000L // 5 dk+ kesinti/park sonrası otomatik yeni sürüş
 
     private val _telemetry = MutableStateFlow(EhevTelemetry())
     val telemetry: StateFlow<EhevTelemetry> = _telemetry.asStateFlow()
@@ -18,44 +21,80 @@ object TripManager {
     val tripStats: StateFlow<TripStats> = _tripStats.asStateFlow()
 
     private var lastUpdateTime = System.currentTimeMillis()
+    private var lastActiveTelemetryTime = 0L
     private var isTripStarted = false
+    private var hasTripMoved = false
+    private var hasSavedCurrentTrip = false
 
-    // Dinamik batarya hesaplama tamponu
+    // Kesin ondalıklı süre biriktiricileri (aktif sürüş süresi)
+    private var totalActiveTimeSec = 0.0
+    private var evTimeAccumSec = 0.0
+    private var hybridTimeAccumSec = 0.0
+    private var engineTimeAccumSec = 0.0
+
+    // Dinamik batarya tamponu
     private var dynamicSoc: Float = 62.0f
 
-    fun resetTrip() {
-        if (_tripStats.value.totalDistanceKm >= 0.1 || _tripStats.value.totalTimeSeconds >= 60) {
-            TripStorage.recordTrip(_tripStats.value)
-            com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
-        }
-        lastUpdateTime = System.currentTimeMillis()
-        _tripStats.value = TripStats(startTime = lastUpdateTime)
+    // Yakıt seviyesi hassas takibi (012F şamandıra adımları arası canlı tüketim enterpolasyonu)
+    private var lastSensorFuelExactPct: Float? = null
+    private var consumedLitersSinceFuelTick: Float = 0f
+
+    private fun clearAccumulators(now: Long) {
+        lastUpdateTime = now
+        totalActiveTimeSec = 0.0
+        evTimeAccumSec = 0.0
+        hybridTimeAccumSec = 0.0
+        engineTimeAccumSec = 0.0
+        hasTripMoved = false
+        hasSavedCurrentTrip = false
+        _tripStats.value = TripStats(startTime = now)
         isTripStarted = true
     }
 
-    /**
-     * Sürüş Bitti butonuna basıldığında sürüşü kaydeder ve özet pop-up'ı için döndürür
-     */
-    fun finishTripAndGetStats(): TripStats {
+    fun onObdConnected() {
+        val now = System.currentTimeMillis()
         val current = _tripStats.value
-        if (current.totalDistanceKm >= 0.1 || current.totalTimeSeconds >= 60) {
+        val idleTooLong = lastActiveTelemetryTime > 0L && (now - lastActiveTelemetryTime) > IDLE_NEW_TRIP_GAP_MS
+
+        if (idleTooLong || current.totalDistanceKm < 0.05) {
+            if (current.totalDistanceKm >= 0.1 && !hasSavedCurrentTrip) {
+                TripStorage.recordTrip(current)
+                com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
+            }
+            clearAccumulators(now)
+            lastActiveTelemetryTime = now
+        }
+    }
+
+    fun resetTrip() {
+        val current = _tripStats.value
+        if (!hasSavedCurrentTrip && (current.totalDistanceKm >= 0.1 || current.totalTimeSeconds >= 60)) {
             TripStorage.recordTrip(current)
             com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
+        }
+        val now = System.currentTimeMillis()
+        clearAccumulators(now)
+        lastActiveTelemetryTime = now
+    }
+
+    fun finishTripAndGetStats(): TripStats {
+        val current = _tripStats.value
+        if (!hasSavedCurrentTrip && (current.totalDistanceKm >= 0.1 || current.totalTimeSeconds >= 60)) {
+            TripStorage.recordTrip(current)
+            com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
+            hasSavedCurrentTrip = true
         }
         return current
     }
 
-    /**
-     * Kontak kapandığında veya bağlantı koptuğunda tamamlanmış sürüşü otomatik kaydet
-     */
     fun autoSaveTripIfEligible() {
         val current = _tripStats.value
-        if (current.totalDistanceKm >= 0.2 || (current.totalTimeSeconds >= 120 && current.totalDistanceKm >= 0.05)) {
+        if (!hasSavedCurrentTrip && (current.totalDistanceKm >= 0.1 || (current.totalTimeSeconds >= 120 && current.totalDistanceKm >= 0.05))) {
             TripStorage.recordTrip(current)
             com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
-            lastUpdateTime = System.currentTimeMillis()
-            _tripStats.value = TripStats(startTime = lastUpdateTime)
         }
+        clearAccumulators(System.currentTimeMillis())
+        lastActiveTelemetryTime = 0L
     }
 
     fun updateObdStatus(status: ObdConnectionStatus, message: String, debugInfo: String? = null) {
@@ -79,17 +118,44 @@ object TripManager {
         batterySocPercent: Int? = null,
         battery12vVoltage: Float = 12.6f,
         fuelLevelPercent: Int? = null,
+        fuelLevelExactPercent: Float? = null,
         obdStatus: ObdConnectionStatus? = null,
         obdMessage: String? = null,
         obdDebugInfo: String? = null
     ) {
         val now = System.currentTimeMillis()
-        val dtSeconds = ((now - lastUpdateTime) / 1000.0).coerceIn(0.1, 5.0)
+        val rawGapMs = now - lastUpdateTime
+        val dtSeconds = (rawGapMs / 1000.0).coerceIn(0.05, 3.0)
         lastUpdateTime = now
 
-        if (!isTripStarted) {
-            resetTrip()
+        val effectiveStatus = obdStatus ?: _telemetry.value.obdStatus
+        val effectiveMsg = obdMessage ?: _telemetry.value.obdMessage
+        val effectiveDebug = obdDebugInfo ?: _telemetry.value.obdDebugInfo
+
+        if (!isConnected) {
+            _telemetry.value = _telemetry.value.copy(
+                speedKmH = 0,
+                engineRpm = 0,
+                mode = EhevMode.STOPPED,
+                isEngineClutchedToWheels = false,
+                isRegenerating = false,
+                isConnected = false,
+                obdStatus = effectiveStatus,
+                obdMessage = effectiveMsg,
+                obdDebugInfo = effectiveDebug
+            )
+            return
         }
+
+        if (!isTripStarted || (lastActiveTelemetryTime > 0L && (now - lastActiveTelemetryTime) > IDLE_NEW_TRIP_GAP_MS)) {
+            val prev = _tripStats.value
+            if (!hasSavedCurrentTrip && prev.totalDistanceKm >= 0.1) {
+                TripStorage.recordTrip(prev)
+                com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
+            }
+            clearAccumulators(now)
+        }
+        lastActiveTelemetryTime = now
 
         // 12V Akü takibi & park analizi
         TripStorage.process12vVoltage(battery12vVoltage)
@@ -132,9 +198,27 @@ object TripManager {
             dynamicSoc.roundToInt()
         }
 
-        val effectiveStatus = obdStatus ?: _telemetry.value.obdStatus
-        val effectiveMsg = obdMessage ?: _telemetry.value.obdMessage
-        val effectiveDebug = obdDebugInfo ?: _telemetry.value.obdDebugInfo
+        val incomingExactFuel = fuelLevelExactPercent ?: fuelLevelPercent?.toFloat()
+        if (incomingExactFuel != null) {
+            val prevSensor = lastSensorFuelExactPct
+            if (prevSensor == null || abs(incomingExactFuel - prevSensor) >= 0.35f) {
+                lastSensorFuelExactPct = incomingExactFuel
+                consumedLitersSinceFuelTick = 0f
+            }
+        }
+        if (engineRpm > 400 && lastSensorFuelExactPct != null) {
+            val litersPerSec = ((0.65 + (engineRpm / 1000.0) * 1.45) / 3600.0).toFloat()
+            consumedLitersSinceFuelTick = (consumedLitersSinceFuelTick + litersPerSec * dtSeconds.toFloat())
+                .coerceAtMost(1.8f)
+        }
+
+        val computedExactFuelPct: Float? = lastSensorFuelExactPct?.let { sensorPct ->
+            val sensorLiters = (sensorPct * 40.0f) / 100.0f
+            val adjLiters = (sensorLiters - consumedLitersSinceFuelTick).coerceIn(0f, 40.0f)
+            (adjLiters / 40.0f) * 100.0f
+        }
+        val finalFuelExact = computedExactFuelPct ?: _telemetry.value.fuelLevelExactPercent
+        val finalFuelInt = finalFuelExact?.roundToInt() ?: fuelLevelPercent ?: _telemetry.value.fuelLevelPercent ?: 65
 
         _telemetry.value = EhevTelemetry(
             speedKmH = speedKmH,
@@ -145,44 +229,49 @@ object TripManager {
             isRegenerating = (mode == EhevMode.REGENERATION),
             batterySocPercent = finalSoc,
             battery12vVoltage = battery12vVoltage,
-            fuelLevelPercent = fuelLevelPercent ?: _telemetry.value.fuelLevelPercent ?: 65,
+            fuelLevelPercent = finalFuelInt,
+            fuelLevelExactPercent = finalFuelExact,
             parkDrainSummary = TripStorage.parkDrainSummaryFlow.value,
-            isConnected = isConnected,
+            isConnected = true,
             obdStatus = effectiveStatus,
             obdMessage = effectiveMsg,
             obdDebugInfo = effectiveDebug
         )
 
-        // Sürüş İstatistiklerini güncelle
+        if (!hasTripMoved && (speedKmH > 0 || engineRpm > 300)) {
+            hasTripMoved = true
+            _tripStats.value = _tripStats.value.copy(startTime = now)
+        }
+
+        if (!hasTripMoved) {
+            return
+        }
+
         val deltaDistKm = if (speedKmH > 0) (speedKmH / 3600.0) * dtSeconds else 0.0
         val current = _tripStats.value
 
         var evDist = current.evDistanceKm
-        var evTime = current.evTimeSeconds
         var hybDist = current.hybridDistanceKm
-        var hybTime = current.hybridTimeSeconds
         var engDist = current.engineDistanceKm
-        var engTime = current.engineTimeSeconds
 
-        val dtSecLong = dtSeconds.toLong().coerceAtLeast(1)
+        totalActiveTimeSec += dtSeconds
 
         when (mode) {
             EhevMode.EV_DRIVE, EhevMode.REGENERATION, EhevMode.STOPPED -> {
                 evDist += deltaDistKm
-                evTime += dtSecLong
+                evTimeAccumSec += dtSeconds
             }
             EhevMode.HYBRID_DRIVE -> {
                 hybDist += deltaDistKm
-                hybTime += dtSecLong
+                hybridTimeAccumSec += dtSeconds
             }
             EhevMode.ENGINE_DRIVE -> {
                 engDist += deltaDistKm
-                engTime += dtSecLong
+                engineTimeAccumSec += dtSeconds
             }
         }
 
         val totalDist = evDist + hybDist + engDist
-        val totalTime = ((now - current.startTime) / 1000).coerceAtLeast(1)
         val maxSpeed = maxOf(current.maxSpeedKmH, speedKmH)
 
         _tripStats.value = current.copy(
@@ -190,10 +279,10 @@ object TripManager {
             evDistanceKm = evDist,
             hybridDistanceKm = hybDist,
             engineDistanceKm = engDist,
-            totalTimeSeconds = totalTime,
-            evTimeSeconds = evTime,
-            hybridTimeSeconds = hybTime,
-            engineTimeSeconds = engTime,
+            totalTimeSeconds = totalActiveTimeSec.toLong().coerceAtLeast(1),
+            evTimeSeconds = evTimeAccumSec.toLong(),
+            hybridTimeSeconds = hybridTimeAccumSec.toLong(),
+            engineTimeSeconds = engineTimeAccumSec.toLong(),
             maxSpeedKmH = maxSpeed
         )
     }

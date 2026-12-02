@@ -66,16 +66,20 @@ object ObdProtocol {
     }
 
     /**
-     * Yakıt Deposu Seviyesi (Fuel Tank Level Input) Parsing
+     * Yakıt Deposu Seviyesi (Fuel Tank Level Input) Parsing — Yüksek Hassasiyetli (255 adım)
      * Komut: 012F\r
-     * Yanıt Örneği: 41 2F 96 -> 0x96 (150) * 100 / 255 = %58
+     * Yanıt Örneği: 41 2F 96 -> 0x96 (150) * 100f / 255f = %58.82
      */
-    fun parseFuelLevel(response: String): Int? {
+    fun parseFuelLevelExact(response: String): Float? {
         val clean = cleanResponse(response)
         val match = Regex("412F([0-9A-Fa-f]{2})").find(clean) ?: return null
         val hex = match.groupValues[1]
         val a = hex.toIntOrNull(16) ?: return null
-        return ((a * 100) / 255).coerceIn(0, 100)
+        return ((a * 100.0f) / 255.0f).coerceIn(0f, 100f)
+    }
+
+    fun parseFuelLevel(response: String): Int? {
+        return parseFuelLevelExact(response)?.toInt()
     }
 
     /**

@@ -134,6 +134,7 @@ class ObdBluetoothManager(private val context: Context) {
 
                 val ecuLocked = initElm327()
                 isConnecting = false
+                TripManager.onObdConnected()
 
                 if (ecuLocked) {
                     Log.d(tag, "OBD & Araç ECU Bağlantısı Tamamlandı. Protokol: $activeProtocol")
@@ -259,7 +260,7 @@ class ObdBluetoothManager(private val context: Context) {
             var coolantTemp = 85
             var batterySoc: Int? = null
             var battery12v: Float = 12.6f
-            var fuelLevel: Int? = null
+            var fuelLevelExact: Float? = null
 
             var ecuResponding = initialEcuLocked
             var noDataStreak = 0
@@ -329,12 +330,12 @@ class ObdBluetoothManager(private val context: Context) {
                             coolantTemp = ObdProtocol.parseCoolantTemp(tempResp) ?: coolantTemp
                         }
 
-                        // 6. İlk döngüde ve her 20 döngüde bir Kalan Yakıt Deposu Seviyesi oku (012F)
-                        if (cycle == 1 || cycle % 20 == 0) {
+                        // 6. İlk döngüde ve her 10 döngüde bir Kalan Yakıt Deposu Seviyesi oku (012F - 255 adım hassasiyet)
+                        if (cycle == 1 || cycle % 10 == 0) {
                             val fuelResp = sendCommand("012F", 1000)
-                            val parsedFuel = ObdProtocol.parseFuelLevel(fuelResp)
-                            if (parsedFuel != null && parsedFuel in 0..100) {
-                                fuelLevel = parsedFuel
+                            val parsedFuelExact = ObdProtocol.parseFuelLevelExact(fuelResp)
+                            if (parsedFuelExact != null && parsedFuelExact in 0f..100f) {
+                                fuelLevelExact = parsedFuelExact
                             }
                         }
                     } else if (noDataStreak % 6 == 0) {
@@ -353,7 +354,7 @@ class ObdBluetoothManager(private val context: Context) {
                     }
 
                     val debugStr = if (ecuResponding) {
-                        val fStr = fuelLevel?.let { "%$it" } ?: "-"
+                        val fStr = fuelLevelExact?.let { String.format("%%%.1f", it) } ?: "-"
                         val sStr = batterySoc?.let { "%$it" } ?: "oto"
                         "Proto:$activeProtocol | ECU:OK | Hız:$speed Devir:$rpm Isı:${coolantTemp}°C Yakıt:$fStr SOC:$sStr"
                     } else {
@@ -368,7 +369,8 @@ class ObdBluetoothManager(private val context: Context) {
                         isConnected = true,
                         batterySocPercent = batterySoc,
                         battery12vVoltage = battery12v,
-                        fuelLevelPercent = fuelLevel,
+                        fuelLevelPercent = fuelLevelExact?.toInt(),
+                        fuelLevelExactPercent = fuelLevelExact,
                         obdStatus = ObdConnectionStatus.CONNECTED,
                         obdMessage = statusMsg,
                         obdDebugInfo = debugStr

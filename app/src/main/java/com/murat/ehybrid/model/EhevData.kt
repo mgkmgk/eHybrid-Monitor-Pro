@@ -27,6 +27,7 @@ data class EhevTelemetry(
     val batterySocPercent: Int = 60,
     val battery12vVoltage: Float = 12.6f,
     val fuelLevelPercent: Int? = 65,
+    val fuelLevelExactPercent: Float? = null,
     val parkDrainSummary: String = "",
     val isConnected: Boolean = false,
     val obdStatus: ObdConnectionStatus = ObdConnectionStatus.DISCONNECTED,
@@ -34,7 +35,10 @@ data class EhevTelemetry(
     val obdDebugInfo: String = ""
 ) {
     val fuelLevelLiters: Float
-        get() = ((fuelLevelPercent ?: 65) * 40.0f) / 100.0f
+        get() {
+            val pct = fuelLevelExactPercent ?: (fuelLevelPercent ?: 65).toFloat()
+            return ((pct * 40.0f) / 100.0f).coerceIn(0f, 40.0f)
+        }
 }
 
 data class TripStats(
