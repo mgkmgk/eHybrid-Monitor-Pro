@@ -104,6 +104,56 @@ object ObdProtocol {
         return ((a * 256) + b) / 1000f
     }
 
+    /**
+     * Motor Yükü (Calculated Engine Load - PID 0104) -> %0..100
+     */
+    fun parseEngineLoad(response: String): Int? {
+        val clean = cleanResponse(response)
+        val match = Regex("4104([0-9A-Fa-f]{2})").find(clean) ?: return null
+        val a = match.groupValues[1].toIntOrNull(16) ?: return null
+        return ((a * 100) / 255).coerceIn(0, 100)
+    }
+
+    /**
+     * Emme Manifoldu Basıncı (Intake MAP - PID 010B) -> kPa (0..255)
+     */
+    fun parseMapKpa(response: String): Int? {
+        val clean = cleanResponse(response)
+        val match = Regex("410B([0-9A-Fa-f]{2})").find(clean) ?: return null
+        return match.groupValues[1].toIntOrNull(16)
+    }
+
+    /**
+     * Gaz Kelebeği Pozisyonu (Throttle Position - PID 0111) -> %0..100
+     */
+    fun parseThrottlePos(response: String): Int? {
+        val clean = cleanResponse(response)
+        val match = Regex("4111([0-9A-Fa-f]{2})").find(clean) ?: return null
+        val a = match.groupValues[1].toIntOrNull(16) ?: return null
+        return ((a * 100) / 255).coerceIn(0, 100)
+    }
+
+    /**
+     * Kısa (0106) / Uzun (0107) Vadeli Yakıt Düzeltme (STFT / LTFT)
+     */
+    fun parseFuelTrim(response: String, pidHex: String): Float? {
+        val clean = cleanResponse(response)
+        val match = Regex("41${pidHex.uppercase()}([0-9A-Fa-f]{2})").find(clean) ?: return null
+        val a = match.groupValues[1].toIntOrNull(16) ?: return null
+        return (((a - 128) * 100.0f) / 128.0f).coerceIn(-50f, 50f)
+    }
+
+    /**
+     * Dış Ortam Hava Sıcaklığı (Ambient Air Temp - PID 0146) -> °C
+     */
+    fun parseAmbientTemp(response: String): Int? {
+        val clean = cleanResponse(response)
+        val match = Regex("4146([0-9A-Fa-f]{2})").find(clean) ?: return null
+        val a = match.groupValues[1].toIntOrNull(16) ?: return null
+        val c = a - 40
+        return if (c in -40..70) c else null
+    }
+
     private fun cleanResponse(raw: String): String {
         return raw.replace(" ", "")
             .replace("\r", "")

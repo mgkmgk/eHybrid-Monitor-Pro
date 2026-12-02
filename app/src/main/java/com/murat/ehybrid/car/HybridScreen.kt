@@ -20,6 +20,7 @@ class HybridScreen(carContext: CarContext) : Screen(carContext) {
     init {
         com.murat.ehybrid.license.LicenseManager.init(carContext)
         TripStorage.init(carContext)
+        com.murat.ehybrid.util.VoiceNotifier.init(carContext)
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
 
         // Ekran kapandığında sürüşü otomatik kaydet
@@ -159,17 +160,12 @@ class TripFinishedSummaryScreen(
                 .build()
         )
 
-        // 5. Verimlilik Değerlendirmesi
-        val electricRatio = (trip.evPercent + trip.hybridPercent).coerceIn(0, 100)
-        val scoreText = when {
-            electricRatio >= 80 -> "🌟 Mükemmel Elektrikli Verimlilik (%$electricRatio)"
-            electricRatio >= 60 -> "👍 İyi Hibrit Verimlilik (%$electricRatio)"
-            else -> "⛽ Dengeli / Otoyol Odaklı Sürüş (%$electricRatio)"
-        }
+        // 5. Verimlilik & Eko Puan Değerlendirmesi
+        val avgTxt = if (trip.avgLitersPer100Km > 0.1) "Ort: ${String.format("%.1f", trip.avgLitersPer100Km)} L/100km  •  " else ""
         paneBuilder.addRow(
             Row.Builder()
-                .setTitle("🌿 Sürüş Verimlilik Analizi")
-                .addText(scoreText)
+                .setTitle("🏆 Eko Sürüş Puanı: ${trip.ecoScore}/100")
+                .addText("${avgTxt}Yakıt Kalitesi: ${tel.fuelHealthLabel}")
                 .build()
         )
 
@@ -248,15 +244,16 @@ class HybridSummaryScreen(carContext: CarContext) : Screen(carContext) {
 
         paneBuilder.addRow(
             Row.Builder()
-                .setTitle("🔋 Hibrit Sürüş (Seri e:HEV)")
+                .setTitle("🔋 Seri Hibrit Sürüş")
                 .addText("${String.format("%.1f", trip.hybridDistanceKm)} km  (%${trip.hybridPercent})  •  Süre: ${trip.hybridTimeSeconds / 60} dk")
                 .build()
         )
 
+        val avgL2 = if (trip.avgLitersPer100Km > 0.1) "${String.format("%.1f", trip.avgLitersPer100Km)} L/100km" else "Hesaplanıyor"
         paneBuilder.addRow(
             Row.Builder()
-                .setTitle("⛽ Direkt Motor Sürüşü (Otoyol)")
-                .addText("${String.format("%.1f", trip.engineDistanceKm)} km  (%${trip.enginePercent})  •  Süre: ${trip.engineTimeSeconds / 60} dk")
+                .setTitle("🏆 Eko Puan: ${trip.ecoScore}/100  •  Ort: $avgL2")
+                .addText("Yakıt Kalitesi: ${tel.fuelHealthLabel}")
                 .build()
         )
 
@@ -340,7 +337,7 @@ class TripDetailScreen(carContext: CarContext, private val trip: RecordedTrip) :
 
         paneBuilder.addRow(
             Row.Builder()
-                .setTitle("🔋 Hibrit Sürüş (Seri e:HEV)")
+                .setTitle("🔋 Hibrit Sürüş (Seri Hibrit)")
                 .addText("${String.format("%.1f", trip.hybridDistanceKm)} km (%${trip.hybridPercent})")
                 .build()
         )

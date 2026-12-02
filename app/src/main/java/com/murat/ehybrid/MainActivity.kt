@@ -46,6 +46,7 @@ import com.murat.ehybrid.model.TripStats
 import com.murat.ehybrid.obd.ObdService
 import com.murat.ehybrid.trip.TripManager
 import com.murat.ehybrid.trip.TripStorage
+import com.murat.ehybrid.util.VoiceNotifier
 
 class MainActivity : ComponentActivity() {
 
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
         LicenseManager.init(this)
         TripStorage.init(this)
+        VoiceNotifier.init(this)
 
         val serviceIntent = Intent(this, ObdService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -344,6 +346,105 @@ fun HybridDashboardScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        // 🏆 Anlık Tüketim, Eko-Sürüş Puanı, Yakıt Kalitesi (LTFT) & Dış Hava / Buzlanma Kartı
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (telemetry.isIceWarning) Color(0xFF10283E) else Color(0xFF182232)
+            )
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("🏆 EKO PUAN & ANLIK TÜKETİM", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00E676))
+                    val ambText = when {
+                        telemetry.ambientTempC == null -> "Dış Hava: --"
+                        telemetry.isIceWarning -> "❄️ ${telemetry.ambientTempC}°C BUZLANMA!"
+                        else -> "🌡️ Dış: ${telemetry.ambientTempC}°C"
+                    }
+                    Text(
+                        text = ambText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (telemetry.isIceWarning) Color(0xFF40C4FF) else Color(0xFF8E9EB5)
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("Anlık Tüketim", fontSize = 10.sp, color = Color(0xFF8E9EB5))
+                        val instTxt = if (telemetry.instantLitersPer100Km > 0.05f) {
+                            "${String.format("%.1f", telemetry.instantLitersPer100Km)} L/100"
+                        } else "0.0 L (EV)"
+                        Text(
+                            text = instTxt,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (telemetry.instantLitersPer100Km <= 0.05f) Color(0xFF00E676) else Color.White
+                        )
+                        val avgTxt = if (trip.avgLitersPer100Km > 0.1) "Ort: ${String.format("%.1f", trip.avgLitersPer100Km)} L/100" else "Yük: %${telemetry.engineLoadPercent}"
+                        Text(text = avgTxt, fontSize = 9.sp, color = Color(0xFF00E5FF))
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Eko Puan", fontSize = 10.sp, color = Color(0xFF8E9EB5))
+                        val ecoCol = when {
+                            trip.ecoScore >= 80 -> Color(0xFF00E676)
+                            trip.ecoScore >= 60 -> Color(0xFFFFD600)
+                            else -> Color(0xFFFF5252)
+                        }
+                        Text(
+                            text = "${trip.ecoScore} / 100",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ecoCol
+                        )
+                        Text(text = "Gaz: %${telemetry.throttlePercent}", fontSize = 9.sp, color = Color.Gray)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Yakıt Kalitesi", fontSize = 10.sp, color = Color(0xFF8E9EB5))
+                        Text(
+                            text = telemetry.fuelHealthLabel,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (telemetry.isFuelHealthAbnormal) Color(0xFFFF5252) else Color(0xFF00E676)
+                        )
+                        Text(text = "🔒 15 km/s Kilit İkazı", fontSize = 9.sp, color = Color(0xFF8E9EB5))
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        var voiceEnabled by remember { mutableStateOf(VoiceNotifier.isEnabled) }
+        Button(
+            onClick = {
+                voiceEnabled = !voiceEnabled
+                VoiceNotifier.isEnabled = voiceEnabled
+                if (voiceEnabled) VoiceNotifier.speak("Sesli sürüş asistanı aktif.")
+            },
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (voiceEnabled) Color(0xFF1E354A) else Color(0xFF182232)
+            )
+        ) {
+            Text(
+                text = if (voiceEnabled) "🗣️ Sesli Sürüş Asistanı: Açık (15 km/s Kilit • Buzlanma • Yakıt)" else "🔇 Sesli Sürüş Asistanı: Kapalı",
+                fontSize = 11.sp,
+                color = if (voiceEnabled) Color(0xFF00E5FF) else Color.Gray
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
         // Mevcut Sürüş Analizi ve Yüzdeler
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -371,7 +472,7 @@ fun HybridDashboardScreen(
 
                 DistributionBar(title = "⚡ Saf Elektrik (EV Drive)", distKm = trip.evDistanceKm, percent = trip.evPercent, color = Color(0xFF00E676))
                 Spacer(modifier = Modifier.height(8.dp))
-                DistributionBar(title = "🔋 Hibrit Sürüş (Seri e:HEV)", distKm = trip.hybridDistanceKm, percent = trip.hybridPercent, color = Color(0xFFFF9100))
+                DistributionBar(title = "🔋 Hibrit Sürüş (Seri Hibrit)", distKm = trip.hybridDistanceKm, percent = trip.hybridPercent, color = Color(0xFFFF9100))
                 Spacer(modifier = Modifier.height(8.dp))
                 DistributionBar(title = "⛽ Direkt Motor Sürüşü (Otoyol)", distKm = trip.engineDistanceKm, percent = trip.enginePercent, color = Color(0xFFFF5252))
             }

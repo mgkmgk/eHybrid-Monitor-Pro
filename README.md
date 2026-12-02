@@ -1,15 +1,15 @@
 # e-Hybrid Enerji Monitörü & Telemetri - Pro Sürüm (Android Auto)
 
-[![Release](https://img.shields.io/badge/Release-v1.2.3-success)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.2.4-success)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)
 
-Çift motorlu (e-CVT / seri-paralel) akıllı hibrit SUV ve binek araçlar için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, sürüş modları dağılımı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
+Çift motorlu (e-CVT / seri-paralel) akıllı hibrit SUV ve binek araçlar için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, gerçek anlık/ortalama yakıt tüketimi, yakıt kalitesi (LTFT) takibi, dış sıcaklık / kara buzlanma ikazı, eko-sürüş puanı (0-100), 15 km/s sesli kapı kilidi uyarısı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
 
 ---
 
-## 📥 Hazır APK İndir (v1.2.3)
+## 📥 Hazır APK İndir (v1.2.4)
 
-- 📲 **[eHybrid_Monitor_Pro_v1.2.3.apk İndir (GitHub Repo)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/raw/main/release/eHybrid_Monitor_Pro_v1.2.3.apk)**
-- 🏷️ **[GitHub Releases Sayfasından İndir (v1.2.3)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)**
+- 📲 **[eHybrid_Monitor_Pro_v1.2.4.apk İndir (GitHub Repo)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/raw/main/release/eHybrid_Monitor_Pro_v1.2.4.apk)**
+- 🏷️ **[GitHub Releases Sayfasından İndir (v1.2.4)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)**
 
 ---
 

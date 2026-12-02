@@ -132,7 +132,7 @@ object EnergyMonitorDrawer {
                 drawGlowBeam(canvas, motX, motY, whlX, whlY, Color.parseColor("#00E676"), reverse = false, wavePhase)
             }
             EhevMode.HYBRID_DRIVE -> {
-                // 🔋 HİBRİT MOD (Seri e:HEV):
+                // 🔋 HİBRİT MOD (Seri Hibrit):
                 // 1. Benzin motoru jeneratörü çevirir (Canlı turuncu akış)
                 drawGlowBeam(canvas, engX, engY, motX, motY, Color.parseColor("#FF7A00"), reverse = false, wavePhase)
                 // 2. Elektrik motoru tekerleği sürer (Neon yeşil)
@@ -278,32 +278,42 @@ object EnergyMonitorDrawer {
         // 2. Sol Üst Başlık Altı: Canlı OBD Bağlantı Durumu Rozeti
         drawObdStatusBadge(canvas, w, h, tel)
 
-        // 3. Orta: 12V Akü Voltajı, Kalan Yakıt & Lisans Durumu (Saat kaldırıldı, çakışma yok)
+        // 3. Orta: 12V Akü Voltajı, Kalan Yakıt, Dış Hava / Buzlanma & Lisans Durumu
         val vText = String.format("%.2fV", tel.battery12vVoltage)
         val vColor = when {
-            tel.battery12vVoltage >= 13.5f -> Color.parseColor("#00E5FF") // Şarj aktif
-            tel.battery12vVoltage >= 12.3f -> Color.parseColor("#00E676") // Sağlıklı
-            else -> Color.parseColor("#FF9100") // Düşük
+            tel.isIceWarning -> Color.parseColor("#40C4FF")
+            tel.battery12vVoltage >= 13.5f -> Color.parseColor("#00E5FF")
+            tel.battery12vVoltage >= 12.3f -> Color.parseColor("#00E676")
+            else -> Color.parseColor("#FF9100")
         }
         val fuelPct = tel.fuelLevelPercent ?: 65
         val fuelL = tel.fuelLevelLiters
-        subTextPaint.textSize = h * 0.030f
+        val ambStr = when {
+            tel.ambientTempC == null -> ""
+            tel.isIceWarning -> " • ❄️${tel.ambientTempC}°C"
+            else -> " • ${tel.ambientTempC}°C"
+        }
+        subTextPaint.textSize = h * 0.028f
         subTextPaint.color = vColor
         subTextPaint.textAlign = Paint.Align.CENTER
-        canvas.drawText("12V: $vText  •  ⛽ %$fuelPct (~${String.format("%.0f", fuelL)}L)", w * 0.50f, headerH * 0.44f, subTextPaint)
+        canvas.drawText("12V: $vText • ⛽%$fuelPct (~${String.format("%.0f", fuelL)}L)$ambStr", w * 0.50f, headerH * 0.44f, subTextPaint)
 
-        // Lisans / Demo Alt Etiketi
-        subTextPaint.textSize = h * 0.024f
+        // Alt ince satır: Buzlanma uyarısı varsa öncelikli, yoksa Anlık tüketim + Lisans
+        subTextPaint.textSize = h * 0.022f
         val isPro = com.murat.ehybrid.license.LicenseManager.isPro.value
-        if (isPro) {
+        val instStr = if (tel.instantLitersPer100Km > 0.05f) String.format("%.1f L/100", tel.instantLitersPer100Km) else "0.0 L (EV)"
+        if (tel.isIceWarning) {
+            subTextPaint.color = Color.parseColor("#40C4FF")
+            canvas.drawText("❄️ GİZLİ BUZLANMA RİSKİ (${tel.ambientTempC}°C)", w * 0.50f, headerH * 0.82f, subTextPaint)
+        } else if (isPro) {
             subTextPaint.color = Color.parseColor("#00E676")
-            canvas.drawText("PRO LİSANSLI", w * 0.50f, headerH * 0.82f, subTextPaint)
+            canvas.drawText("Anlık: $instStr  •  PRO", w * 0.50f, headerH * 0.82f, subTextPaint)
         } else {
             val remTrips = com.murat.ehybrid.license.LicenseManager.remainingDemoTrips
             val remSeconds = (com.murat.ehybrid.license.LicenseManager.MAX_DEMO_TRIP_DURATION_SECONDS - trip.totalTimeSeconds).coerceAtLeast(0)
             val remMins = remSeconds / 60
             subTextPaint.color = Color.parseColor("#FFD180")
-            canvas.drawText("DEMO: $remTrips Sürüş ($remMins dk)", w * 0.50f, headerH * 0.82f, subTextPaint)
+            canvas.drawText("Anlık: $instStr  •  DEMO ($remTrips/$remMins dk)", w * 0.50f, headerH * 0.82f, subTextPaint)
         }
 
         textPaint.textAlign = Paint.Align.LEFT

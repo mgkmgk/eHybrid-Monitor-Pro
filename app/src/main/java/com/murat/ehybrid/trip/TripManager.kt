@@ -4,6 +4,7 @@ import com.murat.ehybrid.model.EhevMode
 import com.murat.ehybrid.model.EhevTelemetry
 import com.murat.ehybrid.model.ObdConnectionStatus
 import com.murat.ehybrid.model.TripStats
+import com.murat.ehybrid.util.VoiceNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +13,7 @@ import kotlin.math.roundToInt
 
 object TripManager {
 
-    private const val IDLE_NEW_TRIP_GAP_MS = 5L * 60L * 1000L // 5 dk+ kesinti/park sonrası otomatik yeni sürüş
+    private const val IDLE_NEW_TRIP_GAP_MS = 5L * 60L * 1000L
 
     private val _telemetry = MutableStateFlow(EhevTelemetry())
     val telemetry: StateFlow<EhevTelemetry> = _telemetry.asStateFlow()
@@ -25,17 +26,16 @@ object TripManager {
     private var isTripStarted = false
     private var hasTripMoved = false
     private var hasSavedCurrentTrip = false
+    private var hasRemindedDoorLockThisTrip = false
+    private var lastHardAccelTime = 0L
 
-    // Kesin ondalıklı süre biriktiricileri (aktif sürüş süresi)
     private var totalActiveTimeSec = 0.0
     private var evTimeAccumSec = 0.0
     private var hybridTimeAccumSec = 0.0
     private var engineTimeAccumSec = 0.0
+    private var actualFuelAccumLiters = 0.0
 
-    // Dinamik batarya tamponu
     private var dynamicSoc: Float = 62.0f
-
-    // Yakıt seviyesi hassas takibi (012F şamandıra adımları arası canlı tüketim enterpolasyonu)
     private var lastSensorFuelExactPct: Float? = null
     private var consumedLitersSinceFuelTick: Float = 0f
 
@@ -45,8 +45,11 @@ object TripManager {
         evTimeAccumSec = 0.0
         hybridTimeAccumSec = 0.0
         engineTimeAccumSec = 0.0
+        actualFuelAccumLiters = 0.0
         hasTripMoved = false
         hasSavedCurrentTrip = false
+        hasRemindedDoorLockThisTrip = false
+        lastHardAccelTime = 0L
         _tripStats.value = TripStats(startTime = now)
         isTripStarted = true
     }
@@ -59,6 +62,7 @@ object TripManager {
         if (idleTooLong || current.totalDistanceKm < 0.05) {
             if (current.totalDistanceKm >= 0.1 && !hasSavedCurrentTrip) {
                 TripStorage.recordTrip(current)
+                VoiceNotifier.notifyTripFinished(current.totalDistanceKm, current.evPercent, current.ecoScore)
                 com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
             }
             clearAccumulators(now)
@@ -70,6 +74,7 @@ object TripManager {
         val current = _tripStats.value
         if (!hasSavedCurrentTrip && (current.totalDistanceKm >= 0.1 || current.totalTimeSeconds >= 60)) {
             TripStorage.recordTrip(current)
+            VoiceNotifier.notifyTripFinished(current.totalDistanceKm, current.evPercent, current.ecoScore)
             com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
         }
         val now = System.currentTimeMillis()
@@ -81,6 +86,7 @@ object TripManager {
         val current = _tripStats.value
         if (!hasSavedCurrentTrip && (current.totalDistanceKm >= 0.1 || current.totalTimeSeconds >= 60)) {
             TripStorage.recordTrip(current)
+            VoiceNotifier.notifyTripFinished(current.totalDistanceKm, current.evPercent, current.ecoScore)
             com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
             hasSavedCurrentTrip = true
         }
@@ -91,6 +97,7 @@ object TripManager {
         val current = _tripStats.value
         if (!hasSavedCurrentTrip && (current.totalDistanceKm >= 0.1 || (current.totalTimeSeconds >= 120 && current.totalDistanceKm >= 0.05))) {
             TripStorage.recordTrip(current)
+            VoiceNotifier.notifyTripFinished(current.totalDistanceKm, current.evPercent, current.ecoScore)
             com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
         }
         clearAccumulators(System.currentTimeMillis())
@@ -105,11 +112,11 @@ object TripManager {
             obdDebugInfo = debugInfo ?: current.obdDebugInfo,
             isConnected = (status == ObdConnectionStatus.CONNECTED || status == ObdConnectionStatus.SIMULATION)
         )
+        if (status == ObdConnectionStatus.CONNECTED) {
+            VoiceNotifier.notifyObdConnected()
+        }
     }
 
-    /**
-     * e-Hybrid Monitör mantığı ile anlık telemetriyi güncelle ve sürüş mesafesini hesapla
-     */
     fun updateTelemetry(
         speedKmH: Int,
         engineRpm: Int,
@@ -119,6 +126,12 @@ object TripManager {
         battery12vVoltage: Float = 12.6f,
         fuelLevelPercent: Int? = null,
         fuelLevelExactPercent: Float? = null,
+        engineLoadPercent: Int = 0,
+        mapKpa: Int? = null,
+        throttlePercent: Int = 0,
+        stftPercent: Float? = null,
+        ltftPercent: Float? = null,
+        ambientTempC: Int? = null,
         obdStatus: ObdConnectionStatus? = null,
         obdMessage: String? = null,
         obdDebugInfo: String? = null
@@ -136,6 +149,8 @@ object TripManager {
             _telemetry.value = _telemetry.value.copy(
                 speedKmH = 0,
                 engineRpm = 0,
+                instantLitersPer100Km = 0f,
+                instantLitersPerHour = 0f,
                 mode = EhevMode.STOPPED,
                 isEngineClutchedToWheels = false,
                 isRegenerating = false,
@@ -151,33 +166,38 @@ object TripManager {
             val prev = _tripStats.value
             if (!hasSavedCurrentTrip && prev.totalDistanceKm >= 0.1) {
                 TripStorage.recordTrip(prev)
+                VoiceNotifier.notifyTripFinished(prev.totalDistanceKm, prev.evPercent, prev.ecoScore)
                 com.murat.ehybrid.license.LicenseManager.consumeDemoTrip()
             }
             clearAccumulators(now)
         }
         lastActiveTelemetryTime = now
 
-        // 12V Akü takibi & park analizi
         TripStorage.process12vVoltage(battery12vVoltage)
 
-        // e-Hybrid Monitör Mod Tespiti
         val mode = when {
             speedKmH == 0 -> EhevMode.STOPPED
-
             engineRpm < 300 -> {
-                if (speedKmH < _telemetry.value.speedKmH) {
-                    EhevMode.REGENERATION
-                } else {
-                    EhevMode.EV_DRIVE
-                }
+                if (speedKmH < _telemetry.value.speedKmH) EhevMode.REGENERATION else EhevMode.EV_DRIVE
             }
-
             speedKmH >= 75 && engineRpm in 1200..3200 -> EhevMode.ENGINE_DRIVE
-
             else -> EhevMode.HYBRID_DRIVE
         }
 
-        // Hibrit Batarya Şarj Seviyesi (SOC):
+        val litersPerHour: Double = if (engineRpm > 300) {
+            val effectiveMap = (mapKpa ?: (28 + (engineLoadPercent * 0.72).toInt())).coerceIn(20, 105)
+            val mafGps = (engineRpm / 120.0) * 1.498 * (effectiveMap / 101.325) * 0.80 * 1.184
+            ((mafGps / 14.7) * 3600.0 / 745.0).coerceIn(0.55, 14.0)
+        } else {
+            0.0
+        }
+        val instantL100: Float = if (litersPerHour > 0.0 && speedKmH >= 5) {
+            ((litersPerHour / speedKmH.toDouble()) * 100.0).coerceIn(0.0, 25.0).toFloat()
+        } else {
+            0f
+        }
+        val deltaFuelLiters = (litersPerHour / 3600.0) * dtSeconds
+
         val finalSoc = if (batterySocPercent != null && batterySocPercent > 0) {
             dynamicSoc = batterySocPercent.toFloat()
             batterySocPercent
@@ -206,9 +226,8 @@ object TripManager {
                 consumedLitersSinceFuelTick = 0f
             }
         }
-        if (engineRpm > 400 && lastSensorFuelExactPct != null) {
-            val litersPerSec = ((0.65 + (engineRpm / 1000.0) * 1.45) / 3600.0).toFloat()
-            consumedLitersSinceFuelTick = (consumedLitersSinceFuelTick + litersPerSec * dtSeconds.toFloat())
+        if (deltaFuelLiters > 0.0 && lastSensorFuelExactPct != null) {
+            consumedLitersSinceFuelTick = (consumedLitersSinceFuelTick + deltaFuelLiters.toFloat())
                 .coerceAtMost(1.8f)
         }
 
@@ -219,6 +238,10 @@ object TripManager {
         }
         val finalFuelExact = computedExactFuelPct ?: _telemetry.value.fuelLevelExactPercent
         val finalFuelInt = finalFuelExact?.roundToInt() ?: fuelLevelPercent ?: _telemetry.value.fuelLevelPercent ?: 65
+
+        val effectiveStft = stftPercent ?: _telemetry.value.stftPercent
+        val effectiveLtft = ltftPercent ?: _telemetry.value.ltftPercent
+        val effectiveAmbient = ambientTempC ?: _telemetry.value.ambientTempC
 
         _telemetry.value = EhevTelemetry(
             speedKmH = speedKmH,
@@ -231,6 +254,13 @@ object TripManager {
             battery12vVoltage = battery12vVoltage,
             fuelLevelPercent = finalFuelInt,
             fuelLevelExactPercent = finalFuelExact,
+            instantLitersPer100Km = instantL100,
+            instantLitersPerHour = litersPerHour.toFloat(),
+            engineLoadPercent = engineLoadPercent,
+            throttlePercent = throttlePercent,
+            stftPercent = effectiveStft,
+            ltftPercent = effectiveLtft,
+            ambientTempC = effectiveAmbient,
             parkDrainSummary = TripStorage.parkDrainSummaryFlow.value,
             isConnected = true,
             obdStatus = effectiveStatus,
@@ -238,14 +268,31 @@ object TripManager {
             obdDebugInfo = effectiveDebug
         )
 
+        if (effectiveStatus == ObdConnectionStatus.CONNECTED) {
+            VoiceNotifier.notifyObdConnected()
+        }
+        if (!hasRemindedDoorLockThisTrip && speedKmH >= 15) {
+            hasRemindedDoorLockThisTrip = true
+            VoiceNotifier.notifyDoorLockReminder()
+        }
+        if (effectiveAmbient != null && effectiveAmbient <= 3) {
+            VoiceNotifier.notifyIceWarning(effectiveAmbient)
+        }
+        if (effectiveLtft != null && abs(effectiveLtft) > 12.0f) {
+            VoiceNotifier.notifyAbnormalFuelTrim(effectiveLtft)
+        }
+        if (finalFuelInt <= 15) {
+            VoiceNotifier.notifyLowFuel(finalFuelInt)
+        }
+        if (coolantTempC >= 100) {
+            VoiceNotifier.notifyHighCoolant(coolantTempC)
+        }
+
         if (!hasTripMoved && (speedKmH > 0 || engineRpm > 300)) {
             hasTripMoved = true
             _tripStats.value = _tripStats.value.copy(startTime = now)
         }
-
-        if (!hasTripMoved) {
-            return
-        }
+        if (!hasTripMoved) return
 
         val deltaDistKm = if (speedKmH > 0) (speedKmH / 3600.0) * dtSeconds else 0.0
         val current = _tripStats.value
@@ -253,13 +300,30 @@ object TripManager {
         var evDist = current.evDistanceKm
         var hybDist = current.hybridDistanceKm
         var engDist = current.engineDistanceKm
+        var newRegenKwh = current.regenKwh
+        var hardAccels = current.hardAccelEvents
+
+        if (throttlePercent >= 65 && speedKmH > 5 && (now - lastHardAccelTime) > 10_000L) {
+            hardAccels++
+            lastHardAccelTime = now
+        }
 
         totalActiveTimeSec += dtSeconds
+        actualFuelAccumLiters += deltaFuelLiters
 
         when (mode) {
-            EhevMode.EV_DRIVE, EhevMode.REGENERATION, EhevMode.STOPPED -> {
+            EhevMode.EV_DRIVE, EhevMode.STOPPED -> {
                 evDist += deltaDistKm
                 evTimeAccumSec += dtSeconds
+            }
+            EhevMode.REGENERATION -> {
+                evDist += deltaDistKm
+                evTimeAccumSec += dtSeconds
+                if (speedKmH > 5) {
+                    val powerKw = (speedKmH * 0.22).coerceIn(3.0, 22.0)
+                    val deltaKwh = (powerKw * dtSeconds) / 3600.0
+                    newRegenKwh += deltaKwh
+                }
             }
             EhevMode.HYBRID_DRIVE -> {
                 hybDist += deltaDistKm
@@ -283,7 +347,10 @@ object TripManager {
             evTimeSeconds = evTimeAccumSec.toLong(),
             hybridTimeSeconds = hybridTimeAccumSec.toLong(),
             engineTimeSeconds = engineTimeAccumSec.toLong(),
-            maxSpeedKmH = maxSpeed
+            maxSpeedKmH = maxSpeed,
+            regenKwh = newRegenKwh,
+            actualFuelLiters = actualFuelAccumLiters,
+            hardAccelEvents = hardAccels
         )
     }
 }

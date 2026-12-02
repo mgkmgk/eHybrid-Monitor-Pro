@@ -261,6 +261,12 @@ class ObdBluetoothManager(private val context: Context) {
             var batterySoc: Int? = null
             var battery12v: Float = 12.6f
             var fuelLevelExact: Float? = null
+            var engineLoad = 0
+            var mapKpa: Int? = null
+            var throttlePos = 0
+            var stft: Float? = null
+            var ltft: Float? = null
+            var ambientTemp: Int? = null
 
             var ecuResponding = initialEcuLocked
             var noDataStreak = 0
@@ -338,6 +344,45 @@ class ObdBluetoothManager(private val context: Context) {
                                 fuelLevelExact = parsedFuelExact
                             }
                         }
+
+                        // 7. Motor Yükü (0104) & MAP (010B) -> Gerçek anlık L/100km
+                        if (rpm > 300) {
+                            if (cycle % 2 == 0) {
+                                val loadResp = sendCommand("0104", 700)
+                                engineLoad = ObdProtocol.parseEngineLoad(loadResp) ?: engineLoad
+                            }
+                            if (cycle % 3 == 0) {
+                                val mapResp = sendCommand("010B", 700)
+                                mapKpa = ObdProtocol.parseMapKpa(mapResp) ?: mapKpa
+                            }
+                            if (cycle % 12 == 0) {
+                                val stftResp = sendCommand("0106", 700)
+                                stft = ObdProtocol.parseFuelTrim(stftResp, "06") ?: stft
+                            }
+                        } else {
+                            engineLoad = 0
+                            mapKpa = null
+                        }
+
+                        // 8. Gaz Kelebeği Pozisyonu (0111) -> Eko-Sürüş Puanı
+                        if (speed > 0 && cycle % 4 == 0) {
+                            val thrResp = sendCommand("0111", 700)
+                            throttlePos = ObdProtocol.parseThrottlePos(thrResp) ?: throttlePos
+                        } else if (speed == 0) {
+                            throttlePos = 0
+                        }
+
+                        // 9. Uzun Vadeli Yakıt Düzeltme / Yakıt Kalitesi (0107 LTFT)
+                        if (cycle == 2 || cycle % 25 == 0) {
+                            val ltftResp = sendCommand("0107", 800)
+                            ltft = ObdProtocol.parseFuelTrim(ltftResp, "07") ?: ltft
+                        }
+
+                        // 10. Dış Hava Sıcaklığı & Gizli Buzlanma (0146)
+                        if (cycle == 1 || cycle % 30 == 0) {
+                            val ambResp = sendCommand("0146", 800)
+                            ambientTemp = ObdProtocol.parseAmbientTemp(ambResp) ?: ambientTemp
+                        }
                     } else if (noDataStreak % 6 == 0) {
                         Log.d(tag, "ECU yanıt vermiyor, CAN protokolü tekrar yoklanıyor...")
                         if (probeCanProtocol()) {
@@ -355,8 +400,9 @@ class ObdBluetoothManager(private val context: Context) {
 
                     val debugStr = if (ecuResponding) {
                         val fStr = fuelLevelExact?.let { String.format("%%%.1f", it) } ?: "-"
-                        val sStr = batterySoc?.let { "%$it" } ?: "oto"
-                        "Proto:$activeProtocol | ECU:OK | Hız:$speed Devir:$rpm Isı:${coolantTemp}°C Yakıt:$fStr SOC:$sStr"
+                        val aStr = ambientTemp?.let { "${it}°C" } ?: "-"
+                        val ltStr = ltft?.let { String.format("%+.1f%%", it) } ?: "-"
+                        "Proto:$activeProtocol | Hız:$speed RPM:$rpm Yük:%$engineLoad Dış:$aStr LTFT:$ltStr Yakıt:$fStr"
                     } else {
                         val rawSample = cleanRaw(speedResp).take(18).ifEmpty { "BOS" }
                         "Proto:$activeProtocol | ECU:YOK | 010D Yanıt:$rawSample"
@@ -371,6 +417,12 @@ class ObdBluetoothManager(private val context: Context) {
                         battery12vVoltage = battery12v,
                         fuelLevelPercent = fuelLevelExact?.toInt(),
                         fuelLevelExactPercent = fuelLevelExact,
+                        engineLoadPercent = engineLoad,
+                        mapKpa = mapKpa,
+                        throttlePercent = throttlePos,
+                        stftPercent = stft,
+                        ltftPercent = ltft,
+                        ambientTempC = ambientTemp,
                         obdStatus = ObdConnectionStatus.CONNECTED,
                         obdMessage = statusMsg,
                         obdDebugInfo = debugStr
@@ -516,6 +568,13 @@ class ObdBluetoothManager(private val context: Context) {
                     batterySocPercent = simSoc,
                     battery12vVoltage = 14.1f,
                     fuelLevelPercent = 65,
+                    fuelLevelExactPercent = 65.0f,
+                    engineLoadPercent = if (rpm > 300) 48 else 0,
+                    mapKpa = if (rpm > 300) 68 else null,
+                    throttlePercent = if (speed > 0) 24 else 0,
+                    stftPercent = 1.2f,
+                    ltftPercent = -1.6f,
+                    ambientTempC = 14,
                     obdStatus = ObdConnectionStatus.SIMULATION,
                     obdMessage = "Simülasyon / Test Modu Aktif",
                     obdDebugInfo = "Simülasyon Modu (Demo Verileri)"
