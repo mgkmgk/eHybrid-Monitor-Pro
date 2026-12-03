@@ -2,7 +2,9 @@
 
 [![Release](https://img.shields.io/badge/Release-v1.2.4-success)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)
 
-Çift motorlu (e-CVT / seri-paralel) akıllı hibrit SUV ve binek araçlar için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, gerçek anlık/ortalama yakıt tüketimi, yakıt kalitesi (LTFT) takibi, dış sıcaklık / kara buzlanma ikazı, eko-sürüş puanı (0-100), 15 km/s sesli kapı kilidi uyarısı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
+![e-Hybrid Monitör Pro v1.2.4](docs/preview_v1.2.4.jpg)
+
+Çift motorlu (e-CVT / seri-paralel) akıllı hibrit SUV ve binek araçlar için özel olarak geliştirilmiş; **Android Auto** ve cep telefonunda canlı 3D enerji akış animasyonu, gerçek anlık/ortalama yakıt tüketimi, yakıt kalitesi (LTFT) takibi, dış sıcaklık / kara buzlanma ikazı, eko-sürüş puanı (0–100), 15 km/s sesli kapı kilidi uyarısı ve batarya sağlığını gösteren gelişmiş araç telemetri uygulamasıdır. Standart Bluetooth OBD-2 adaptörleri (Vgate, ELM327 vb.) ile çalışır.
 
 ---
 
@@ -10,6 +12,20 @@
 
 - 📲 **[eHybrid_Monitor_Pro_v1.2.4.apk İndir (GitHub Repo)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/raw/main/release/eHybrid_Monitor_Pro_v1.2.4.apk)**
 - 🏷️ **[GitHub Releases Sayfasından İndir (v1.2.4)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)**
+
+---
+
+## 🆕 v1.2.4 Yenilikleri
+
+- **⛽ Gerçek Anlık & Ortalama Yakıt Tüketimi (`L/100km`):** Aracın canlı OBD-2 sensörlerinden (`010B` MAP, `0104` Motor Yükü, `010C` RPM) gerçek anlık ve sürüş ortalaması yakıt tüketimi hesaplanır; Android Auto üst barında ve telefon kartında canlı gösterilir.
+- **🧪 Yakıt Kalitesi & Motor Sağlığı İzleyici (`STFT 0106` / `LTFT 0107`):** Uzun vadeli yakıt düzeltme oranı sürekli izlenir; `±%12` üzerindeki anormal sapmalarda (kalitesiz yakıt veya karışım sorunu) Türkçe sesli ikaz verir.
+- **🏆 Canlı Eko-Sürüş Puanı (`0–100`):** Gaz pedalı pozisyonu (`0111` ani dip gaz olayları), saf elektrik (EV) oranı ve rejenerasyon enerjisiyle canlı eko puan hesaplanır ve sürüş karnesine işlenir.
+- **🔒 15 km/s Sesli Kapı Kilidi Hatırlatıcısı:** Hızınız ilk kez `15 km/s`'ye ulaştığında sürüş başına 1 kez Türkçe sesli hatırlatma yapar (*"Kapıları kilitlemeyi unutmayın."*). Ana ekrandan **Sesli Sürüş Asistanı** tek tuşla açılıp kapatılabilir.
+- **❄️ Dış Sıcaklık & Kara Buzlanma Uyarısı (`PID 0146`):** Dış hava sıcaklığı Android Auto üst barında canlı görünür; `3°C` ve altında buz mavisi **BUZLANMA RİSKİ** uyarısı ve sesli ikaz devreye girer.
+
+| Gerçek Tüketim, Yakıt Kalitesi & Eko Puan | Türkçe Sesli Asistan (Kilit & Buzlanma) |
+| :---: | :---: |
+| ![Tüketim ve Eko Puan](docs/preview_eco_fuel.jpg) | ![Sesli Asistan ve Buzlanma](docs/preview_voice_safety.jpg) |
 
 ---
 
