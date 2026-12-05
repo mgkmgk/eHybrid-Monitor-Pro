@@ -1,6 +1,6 @@
 # e-Hybrid Enerji Monitörü & Telemetri - Pro Sürüm (Android Auto)
 
-[![Release](https://img.shields.io/badge/Release-v1.2.4-success)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v1.2.5-success)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)
 
 ![e-Hybrid Monitör Pro v1.2.4](docs/preview_v1.2.4.jpg)
 
@@ -8,10 +8,10 @@
 
 ---
 
-## 📥 Hazır APK İndir (v1.2.4)
+## 📥 Hazır APK İndir (v1.2.5)
 
-- 📲 **[eHybrid_Monitor_Pro_v1.2.4.apk İndir (GitHub Repo)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/raw/main/release/eHybrid_Monitor_Pro_v1.2.4.apk)**
-- 🏷️ **[GitHub Releases Sayfasından İndir (v1.2.4)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)**
+- 📲 **[eHybrid_Monitor_Pro_v1.2.5.apk İndir (GitHub Repo)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/raw/main/release/eHybrid_Monitor_Pro_v1.2.5.apk)**
+- 🏷️ **[GitHub Releases Sayfasından İndir (v1.2.5)](https://github.com/mgkmgk/eHybrid-Monitor-Pro/releases/latest)**
 
 ---
 

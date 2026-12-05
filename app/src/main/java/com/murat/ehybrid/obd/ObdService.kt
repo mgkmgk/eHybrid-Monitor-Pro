@@ -19,6 +19,7 @@ class ObdService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        com.murat.ehybrid.util.VoiceNotifier.init(applicationContext)
         if (bluetoothManager == null) {
             bluetoothManager = ObdBluetoothManager(applicationContext)
         }

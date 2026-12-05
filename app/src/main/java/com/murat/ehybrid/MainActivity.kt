@@ -424,23 +424,44 @@ fun HybridDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         var voiceEnabled by remember { mutableStateOf(VoiceNotifier.isEnabled) }
-        Button(
-            onClick = {
-                voiceEnabled = !voiceEnabled
-                VoiceNotifier.isEnabled = voiceEnabled
-                if (voiceEnabled) VoiceNotifier.speak("Sesli sürüş asistanı aktif.")
-            },
-            modifier = Modifier.fillMaxWidth().height(40.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (voiceEnabled) Color(0xFF1E354A) else Color(0xFF182232)
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = if (voiceEnabled) "🗣️ Sesli Sürüş Asistanı: Açık (15 km/s Kilit • Buzlanma • Yakıt)" else "🔇 Sesli Sürüş Asistanı: Kapalı",
-                fontSize = 11.sp,
-                color = if (voiceEnabled) Color(0xFF00E5FF) else Color.Gray
-            )
+            Button(
+                onClick = {
+                    voiceEnabled = !voiceEnabled
+                    VoiceNotifier.isEnabled = voiceEnabled
+                    if (voiceEnabled) VoiceNotifier.speak("Sesli sürüş asistanı aktif.")
+                },
+                modifier = Modifier.weight(1.4f).height(40.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (voiceEnabled) Color(0xFF1E354A) else Color(0xFF182232)
+                )
+            ) {
+                Text(
+                    text = if (voiceEnabled) "🗣️ Sesli Asistan: Açık" else "🔇 Sesli: Kapalı",
+                    fontSize = 11.sp,
+                    color = if (voiceEnabled) Color(0xFF00E5FF) else Color.Gray
+                )
+            }
+            Button(
+                onClick = {
+                    VoiceNotifier.isEnabled = true
+                    voiceEnabled = true
+                    VoiceNotifier.notifyDoorLockReminder()
+                },
+                modifier = Modifier.weight(1f).height(40.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18362B))
+            ) {
+                Text(
+                    text = "🔊 Kilit Ses Testi",
+                    fontSize = 11.sp,
+                    color = Color(0xFF00E676)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
